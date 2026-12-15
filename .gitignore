@@ -1,0 +1,29 @@
+# Local environment and secrets
+.env
+.env.*
+!.env.example
+config/local.php
+*.local.php
+
+# Dependencies
+/vendor/
+
+# Logs and temporary files
+*.log
+*.tmp
+*.cache
+
+# OS/editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Local database exports/backups
+*.sql
+*.sql.gz
+*.dump
+
+# Test and coverage output
+/coverage/
+/.phpunit.cache/
