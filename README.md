@@ -17,7 +17,7 @@ A collaborative e-commerce project developed by a team of seven.
 | Database name | `jejaksarawak` |
 | UI/UX | Follow M1's approved Figma design |
 
-Do not change these standards independently. Discuss proposed changes with the team first.
+Do not change these standards yourself. Discuss proposed changes with the team first.
 
 ## Team responsibilities
 
