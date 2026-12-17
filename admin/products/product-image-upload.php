@@ -213,3 +213,39 @@ function storeAdminProductImage(
     return ADMIN_PRODUCT_IMAGE_DIRECTORY
         . '/' . $filename;
 }
+
+/**
+ * Remove a server-generated product upload.
+ *
+ * Seed images and unrelated files must not be deleted.
+ */
+
+function removeAdminUploadedProductImage(
+    string $relativePath
+): bool {
+
+    // Only allow generated filenames inside the upload directory.
+
+    if (!preg_match(
+        '~\Aassets/images/products/uploads/'
+        . '[a-f0-9]{32}\.(?:jpg|png|webp)\z~',
+        $relativePath
+    )) {
+        return false;
+    }
+
+    $fullPath = dirname(__DIR__, 2)
+        . '/' . $relativePath;
+
+    // File already absent.
+
+    if (!file_exists($fullPath)) {
+        return true;
+    }
+
+    if (!is_file($fullPath) || is_link($fullPath)) {
+        return false;
+    }
+
+    return @unlink($fullPath);
+}

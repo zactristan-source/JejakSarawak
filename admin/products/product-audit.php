@@ -17,6 +17,11 @@ require_once __DIR__ . '/product-repository.php';
  * administrator's session.
  *
  * The validation result must come from validateAdminProduct().
+ *
+ * A null image path retains the current product image.
+ *
+ * Returns the previous image path if an image was replaced,
+ * otherwise returns null.
  */
 
 function updateAdminProductWithAudit(
@@ -24,8 +29,8 @@ function updateAdminProductWithAudit(
     int $adminId,
     int $productId,
     array $validationResult,
-    string $imagePath
-): void {
+    ?string $imagePath
+): ?string {
 
     if (($validationResult['valid'] ?? false) !== true) {
         throw new InvalidArgumentException(
@@ -77,7 +82,8 @@ function updateAdminProductWithAudit(
             SELECT
                 product_id,
                 price,
-                stock_quantity
+                stock_quantity,
+                image_path
             FROM products
             WHERE product_id = :product_id
             FOR UPDATE
@@ -107,6 +113,15 @@ function updateAdminProductWithAudit(
 
         $newStock = (int) $values['stock_quantity'];
 
+        // Preserve the existing image if no replacement
+        // image has been supplied.
+
+        $oldImagePath = $currentProduct['image_path'];
+
+        $effectiveImagePath = $imagePath ?? $oldImagePath;
+
+        // Identify price and stock changes.
+
         $priceChanged = $oldPrice !== $newPrice;
 
         $stockChanged = $oldStock !== $newStock;
@@ -118,7 +133,7 @@ function updateAdminProductWithAudit(
             (int) $values['category_id'],
             $values['product_name'],
             $values['description'],
-            $imagePath,
+            $effectiveImagePath,
             $values['is_available'],
             $values['is_featured']
         );
@@ -192,6 +207,14 @@ function updateAdminProductWithAudit(
         // Save all product and audit changes together.
 
         $pdo->commit();
+
+        // Return the previous image path after a successful
+        // replacement, allowing the controller to clean it up.
+
+        return $imagePath !== null
+            && $oldImagePath !== $imagePath
+                ? $oldImagePath
+                : null;
 
     } catch (Throwable $e) {
 
