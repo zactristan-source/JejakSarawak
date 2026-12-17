@@ -1,3 +1,14 @@
+<?php
+$footerCategories = [];
+
+if (function_exists('fetch_catalogue_categories')) {
+    try {
+        $footerCategories = fetch_catalogue_categories(db_connection());
+    } catch (Throwable $exception) {
+        error_log('JejakSarawak footer category error: ' . $exception->getMessage());
+    }
+}
+?>
 <footer class="site-footer">
     <div class="container footer-main">
         <div class="footer-brand">
@@ -12,9 +23,12 @@
         </div>
         <div class="footer-links">
             <h2>COLLECTIONS</h2>
-            <a href="<?= e(app_url('products/index.php')) ?>">Traditional textiles</a>
-            <a href="<?= e(app_url('products/index.php')) ?>">Beadwork and accessories</a>
-            <a href="<?= e(app_url('products/index.php')) ?>">Woven crafts and woodcraft</a>
+            <?php foreach ($footerCategories as $category): ?>
+                <a href="<?= e(app_url('products/index.php?category=' . (int) $category['category_id'])) ?>"><?= e($category['category_name']) ?></a>
+            <?php endforeach; ?>
+            <?php if ($footerCategories === []): ?>
+                <a href="<?= e(app_url('products/index.php')) ?>">Browse all collections</a>
+            <?php endif; ?>
         </div>
         <div class="footer-note">
             <h2>MADE TO BE DISCOVERED</h2>
