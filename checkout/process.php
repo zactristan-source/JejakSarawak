@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/validate.php';
 
-// Return JSON instead of plain text.
+// Return JSON response.
 header('Content-Type: application/json; charset=UTF-8');
 
 // Only accept POST requests.

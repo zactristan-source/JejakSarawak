@@ -27,8 +27,10 @@ const rules = {
   },
 
   postcode: {
-    check: value => /^\d{5}$/.test(value),
-    error: 'Postcode must contain exactly 5 digits.'
+    check: value =>
+        /^\d{5}$/.test(value) &&
+        value !== '00000',
+    error: 'Please enter a valid 5-digit postcode.'
   },
 
   city: {
@@ -82,6 +84,33 @@ function validateField(fieldName) {
   return isValid;
 }
 
+function showServerError(fieldName, errorMessage) {
+    const field = form.elements[fieldName];
+
+    if (!field) {
+        return;
+    }
+
+    let feedback = document.getElementById(
+        fieldName + '-feedback'
+    );
+
+    if (!feedback) {
+        feedback = document.createElement('div');
+        feedback.id = fieldName + '-feedback';
+        field.insertAdjacentElement('afterend', feedback);
+    }
+
+    field.classList.remove('field-valid');
+    field.classList.add('field-invalid');
+
+    field.setAttribute('aria-invalid', 'true');
+    field.setAttribute('aria-describedby', feedback.id);
+
+    feedback.className = 'field-feedback invalid';
+    feedback.textContent = errorMessage;
+}
+
 // Validate whenever the customer changes a field.
 Object.keys(rules).forEach(fieldName => {
   const field = form.elements[fieldName];
@@ -98,47 +127,99 @@ Object.keys(rules).forEach(fieldName => {
 });
 
 // Handle checkout form submission.
-form.addEventListener('submit', event => {
-  event.preventDefault();
 
-  message.className = 'message';
-  message.textContent = '';
+form.addEventListener('submit', async event => {
+    event.preventDefault();
 
-  let allValid = true;
-  let firstInvalid = null;
+    message.className = 'message';
+    message.textContent = '';
 
-  // Validate every field before payment.
-  Object.keys(rules).forEach(fieldName => {
-    if (!validateField(fieldName)) {
-      allValid = false;
+    let allValid = true;
+    let firstInvalid = null;
 
-      if (!firstInvalid) {
-        firstInvalid = form.elements[fieldName];
-      }
+    // 1. Client-side validation.
+    Object.keys(rules).forEach(fieldName => {
+        if (!validateField(fieldName)) {
+            allValid = false;
+
+            if (!firstInvalid) {
+                firstInvalid = form.elements[fieldName];
+            }
+        }
+    });
+
+    if (!allValid) {
+        message.textContent =
+            'Please correct the highlighted fields above.';
+        message.classList.add('error');
+        firstInvalid.focus();
+        return;
     }
-  });
 
-  // Stop payment if any field is invalid.
-  if (!allValid) {
-    message.textContent =
-      'Please correct the highlighted fields above.';
-    message.classList.add('error');
-    firstInvalid.focus();
-    return;
-  }
+    // 2. Collect form information.
+    const formData = new FormData(form);
+    const button = document.querySelector('#place-order');
 
-  // Dummy payment simulation.
-  const scenario = form.querySelector(
-    'input[name="scenario"]:checked'
-  ).value;
+    // 3. Show loading state.
+    button.disabled = true;
+    button.textContent = 'Processing...';
 
-  if (scenario === 'failure') {
-    message.textContent =
-      'Demo: payment failed. No order was created or stock deducted.';
-    message.classList.add('error');
-  } else {
-    message.textContent =
-      'Demo: simulated payment succeeded. No order or email was actually created. Backend integration is still required.';
-    message.classList.add('ok');
-  }
+    try {
+        // 4. Send POST request to PHP.
+        const response = await fetch('process.php', {
+            method: 'POST',
+            body: formData
+        });
+
+        // 5. Read JSON response.
+        const result = await response.json();
+
+        // 6. Handle server-side validation errors.
+        if (!response.ok || result.success !== true) {
+
+            if (result.errors) {
+                Object.entries(result.errors).forEach(
+                    ([fieldName, errorMessage]) => {
+                        showServerError(fieldName, errorMessage);
+                    }
+                );
+            }
+
+            message.textContent =
+                result.message || 'Checkout validation failed.';
+
+            message.classList.add('error');
+            return;
+        }
+
+        // 7. Temporary dummy payment simulation.
+        const scenario = formData.get('scenario');
+
+        if (scenario === 'failure') {
+            message.textContent =
+                'Demo: payment failed. No order was created or stock deducted.';
+
+            message.classList.add('error');
+
+        } else {
+            message.textContent =
+                'Server validation passed. Dummy payment succeeded. No order has been created yet.';
+
+            message.classList.add('ok');
+        }
+
+    } catch (error) {
+        // 8. Handle network or unexpected response errors.
+        console.error(error);
+
+        message.textContent =
+            'Unable to process checkout. Please try again.';
+
+        message.classList.add('error');
+
+    } finally {
+        // 9. Restore the payment button.
+        button.disabled = false;
+        button.textContent = 'Simulate payment';
+    }
 });

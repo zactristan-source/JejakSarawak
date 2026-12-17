@@ -53,9 +53,12 @@ function validateDelivery(array $data): array
     }
 
     // 5. Postcode validation.
-    if (!preg_match('/^\d{5}$/D', $postcode)) {
-        $errors['postcode'] =
-            'Postcode must contain exactly 5 digits.';
+    if (
+        !preg_match('/^\d{5}$/D', $postcode) ||
+        $postcode === '00000'
+    ) {
+    $errors['postcode'] =
+        'Please enter a valid 5-digit postcode.';
     }
 
     // 6. City validation.

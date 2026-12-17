@@ -14,7 +14,7 @@ function e(string $value): string { return htmlspecialchars($value, ENT_QUOTES |
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Checkout | JejakSarawak</title>
   <link rel="stylesheet" href="../assets/css/m4-checkout.css">
- <script src="../assets/js/m4-checkout.js" defer></script>
+ <script src="../assets/js/m4-checkout.js?v=4" defer></script>
 </head>
 <body>
 <header class="site-header"><a class="brand" href="#">✺ JejakSarawak</a><span>Checkout preview · M4</span></header>
@@ -23,7 +23,8 @@ function e(string $value): string { return htmlspecialchars($value, ENT_QUOTES |
   <h1>Complete your order</h1>
   <p class="intro">Review your delivery details and purchase summary. No real order or payment will be created in this preview.</p>
   <div class="layout">
-    <form id="checkout-form" class="panel" novalidate>
+   <form id="checkout-form" class="panel"
+      method="POST" action="process.php" novalidate>
       <h2>Delivery information</h2>
       <label for="fullName">Full name</label>
       <input id="fullName" name="fullName" required minlength="3" maxlength="100" placeholder="Siti Aminah binti Ali" autocomplete="name">
