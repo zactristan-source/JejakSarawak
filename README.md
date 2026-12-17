@@ -68,7 +68,7 @@ The public storefront is implemented in index.php and products/:
 - Individual product details.
 - Responsive styles in assets/css/store.css.
 
-See docs/member-1-implementation.md, docs/member-1-test-plan.md, docs/project-introduction.md and docs/system-architecture.md.
+See docs/member-1-implementation.md, docs/member-1-test-plan.md, docs/member-1-demo-notes.md, docs/project-introduction.md and docs/system-architecture.md.
 
 ## Local setup
 
