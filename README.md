@@ -37,6 +37,7 @@ Do not change these standards without discussing the change with the team.
 JejakSarawak/
 ├── index.php
 ├── README.md
+├── .gitignore
 ├── assets/
 │   ├── css/
 │   ├── js/
@@ -67,7 +68,7 @@ The public storefront is implemented in index.php and products/:
 - Individual product details.
 - Responsive styles in assets/css/store.css.
 
-See docs/member-1-implementation.md, docs/member-1-test-plan.md and docs/system-architecture.md for implementation notes and testing steps.
+See docs/member-1-implementation.md, docs/member-1-test-plan.md, docs/project-introduction.md and docs/system-architecture.md.
 
 ## Local setup
 
@@ -95,7 +96,17 @@ For production, configure DB_HOST, DB_PORT, DB_NAME, DB_USER, DB_PASSWORD, DB_CH
 5. Commit focused changes and push your branch.
 6. Open a Pull Request targeting main and request review before merging.
 
-Use the branch naming convention feature/m<number>-<module>. Do not commit directly to main.
+Branch naming convention:
+
+- feature/m1-catalogue
+- feature/m2-authentication
+- feature/m3-cart
+- feature/m4-checkout
+- feature/m5-database
+- feature/m6-orders
+- feature/m7-security
+
+Do not commit directly to main.
 
 ## Integration agreements
 
