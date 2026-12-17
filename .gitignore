@@ -27,3 +27,7 @@ Thumbs.db
 # Test and coverage output
 /coverage/
 /.phpunit.cache/
+
+# Version-controlled database scripts
+!database/schema/*.sql
+!database/seeds/*.sql
