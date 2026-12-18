@@ -1,0 +1,44 @@
+PASS  register without CSRF token is blocked (403)
+PASS  register with invalid password re-shows form (200, no redirect)
+PASS  valid registration redirects to login
+PASS  password stored as Argon2id/bcrypt hash
+PASS  plaintext password not stored
+PASS  role forced to member, status active
+PASS  phone +60 stored in local format
+PASS  duplicate email (case-insensitive) rejected
+PASS  only one row exists for that email
+PASS  wrong password -> generic error
+PASS  unknown email -> same generic error
+PASS  login redirects to safe next
+PASS  session ID changed after login (fixation defence)
+PASS  guest cart migrated to member
+PASS  old guest session ID no longer owns a cart
+PASS  open redirect blocked (next=https://evil.com)
+PASS  profile page shows saved name (200)
+PASS  profile edit with bad postcode rejected
+PASS  profile updated in DB for session user only
+PASS  posted role=admin/user_id=1 ignored (mass-assignment/IDOR)
+PASS  member opening admin page gets 403
+PASS  guest opening admin page redirected to admin login
+PASS  member credentials rejected on admin login
+PASS  admin login succeeds -> admin home
+PASS  admin members page loads (200)
+PASS  admin filter by status returns only suspended
+PASS  SQL-injection payload in search is inert (200, tables intact)
+PASS  users table still exists
+PASS  XSS in search term is escaped
+PASS  admin POST without CSRF blocked
+PASS  member session valid before suspension
+PASS  BR05: open session ended after suspension (redirect to login)
+PASS  BR05: suspended member cannot log in
+PASS  5 failures lock further attempts (even with correct password)
+PASS  logout via GET does nothing
+PASS  still signed in after GET logout
+PASS  logout via POST succeeds
+PASS  profile inaccessible after logout
+PASS  old session cookie replay is rejected
+PASS  cookie flags HttpOnly + SameSite=Lax
+PASS  POST with wrong X-CSRF-Token header blocked
+PASS  POST with valid X-CSRF-Token header accepted
+
+42 passed, 0 failed
