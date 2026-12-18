@@ -2,7 +2,8 @@
 // cart/index.php
 session_start();
 
-require_once __DIR__ . '/../config/db.php'; // Adjust path to shared PDO connection
+// Adjust path to shared PDO connection
+require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/cart_functions.php';
 
 $userId = isset($_SESSION['user_id']) ? (int) $_SESSION['user_id'] : null;
