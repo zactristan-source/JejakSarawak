@@ -31,13 +31,13 @@ function getOrCreateCartId(PDO $pdo, ?int $userId = null): int
             return (int) $cartId;
         }
 
-        $insert = $pdo->prepare('INSERT INTO carts (user_id, guest_session_id) VALUES (?, NULL)');
+        $insert = $pdo->prepare('INSERT INTO carts (user_id, session_id) VALUES (?, NULL)');
         $insert->execute([$userId]);
         return (int) $pdo->lastInsertId();
     }
 
     $guestSessionId = getGuestSessionId();
-    $stmt = $pdo->prepare('SELECT cart_id FROM carts WHERE guest_session_id = ? LIMIT 1');
+    $stmt = $pdo->prepare('SELECT cart_id FROM carts WHERE session_id = ? LIMIT 1');
     $stmt->execute([$guestSessionId]);
     $cartId = $stmt->fetchColumn();
 
@@ -45,7 +45,7 @@ function getOrCreateCartId(PDO $pdo, ?int $userId = null): int
         return (int) $cartId;
     }
 
-    $insert = $pdo->prepare('INSERT INTO carts (user_id, guest_session_id) VALUES (NULL, ?)');
+    $insert = $pdo->prepare('INSERT INTO carts (user_id, session_id) VALUES (NULL, ?)');
     $insert->execute([$guestSessionId]);
     return (int) $pdo->lastInsertId();
 }
@@ -60,7 +60,7 @@ function addToCart(PDO $pdo, int $productId, int $quantity, ?int $userId = null)
     }
 
     // Fetch live product availability and stock
-    $pStmt = $pdo->prepare('SELECT product_id, product_name, stock, is_available FROM products WHERE product_id = ? LIMIT 1');
+    $pStmt = $pdo->prepare('SELECT product_id, product_name, stock_quantity, is_available FROM products WHERE product_id = ? LIMIT 1');
     $pStmt->execute([$productId]);
     $product = $pStmt->fetch(PDO::FETCH_ASSOC);
 
@@ -68,7 +68,7 @@ function addToCart(PDO $pdo, int $productId, int $quantity, ?int $userId = null)
         return ['success' => false, 'message' => 'Product is unavailable.'];
     }
 
-    $availableStock = (int) $product['stock'];
+    $availableStock = (int) $product['stock_quantity'];
     $cartId = getOrCreateCartId($pdo, $userId);
 
     // Check if product is already in this cart
@@ -110,7 +110,7 @@ function updateCartItemQuantity(PDO $pdo, int $cartItemId, int $quantity, ?int $
     $cartId = getOrCreateCartId($pdo, $userId);
 
     $stmt = $pdo->prepare(
-        'SELECT ci.cart_item_id, p.product_name, p.stock, p.is_available
+        'SELECT ci.cart_item_id, p.product_name, p.stock_quantity, p.is_available
          FROM cart_items ci
          JOIN products p ON p.product_id = ci.product_id
          WHERE ci.cart_item_id = ? AND ci.cart_id = ?
@@ -123,10 +123,10 @@ function updateCartItemQuantity(PDO $pdo, int $cartItemId, int $quantity, ?int $
         return ['success' => false, 'message' => 'Cart item not found.'];
     }
 
-    if (!$item['is_available'] || $quantity > (int) $item['stock']) {
+    if (!$item['is_available'] || $quantity > (int) $item['stock_quantity']) {
         return [
             'success' => false,
-            'message' => "Cannot update quantity. Available stock for {$item['product_name']}: {$item['stock']}."
+            'message' => "Cannot update quantity. Available stock for {$item['product_name']}: {$item['stock_quantity']}."
         ];
     }
 
@@ -165,7 +165,7 @@ function mergeGuestCartIntoMemberCart(PDO $pdo, int $userId, string $guestSessio
     $pdo->beginTransaction();
 
     try {
-        $gStmt = $pdo->prepare('SELECT cart_id FROM carts WHERE guest_session_id = ? AND user_id IS NULL LIMIT 1');
+        $gStmt = $pdo->prepare('SELECT cart_id FROM carts WHERE session_id = ? AND user_id IS NULL LIMIT 1');
         $gStmt->execute([$guestSessionId]);
         $guestCartId = $gStmt->fetchColumn();
 
@@ -178,7 +178,7 @@ function mergeGuestCartIntoMemberCart(PDO $pdo, int $userId, string $guestSessio
 
         // Fetch all items in guest cart along with current product stock
         $itemsStmt = $pdo->prepare(
-            'SELECT ci.product_id, ci.quantity, p.stock, p.is_available
+            'SELECT ci.product_id, ci.quantity, p.stock_quantity, p.is_available
              FROM cart_items ci
              JOIN products p ON p.product_id = ci.product_id
              WHERE ci.cart_id = ?'
@@ -187,7 +187,7 @@ function mergeGuestCartIntoMemberCart(PDO $pdo, int $userId, string $guestSessio
         $guestItems = $itemsStmt->fetchAll(PDO::FETCH_ASSOC);
 
         foreach ($guestItems as $item) {
-            if (!$item['is_available'] || (int) $item['stock'] <= 0) {
+            if (!$item['is_available'] || (int) $item['stock_quantity'] <= 0) {
                 continue;
             }
 
@@ -200,7 +200,7 @@ function mergeGuestCartIntoMemberCart(PDO $pdo, int $userId, string $guestSessio
                 : (int) $item['quantity'];
 
             // Cap at available stock during merge
-            $finalQty = min($combinedQty, (int) $item['stock']);
+            $finalQty = min($combinedQty, (int) $item['stock_quantity']);
 
             if ($existing) {
                 $uStmt = $pdo->prepare('UPDATE cart_items SET quantity = ?, updated_at = NOW() WHERE cart_item_id = ?');
@@ -235,8 +235,8 @@ function getCartDetails(PDO $pdo, ?int $userId = null): array
                 ci.quantity,
                 p.product_name,
                 p.price,
-                p.stock,
-                p.image_url,
+                p.stock_quantity,
+                p.image_path,
                 p.is_available
          FROM cart_items ci
          JOIN products p ON p.product_id = ci.product_id
@@ -259,10 +259,10 @@ function getCartDetails(PDO $pdo, ?int $userId = null): array
             'cart_item_id' => (int) $row['cart_item_id'],
             'product_id'   => (int) $row['product_id'],
             'product_name' => $row['product_name'],
-            'image_url'    => $row['image_url'],
+            'image_path'   => $row['image_path'],
             'unit_price'   => $price,
             'quantity'     => $qty,
-            'stock'        => (int) $row['stock'],
+            'stock'        => (int) $row['stock_quantity'],
             'is_available' => (bool) $row['is_available'],
             'subtotal'     => $subtotal,
         ];
