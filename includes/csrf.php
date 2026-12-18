@@ -17,20 +17,30 @@ function generateCSRFToken(): string {
 
 
 // Validate submitted token
-function validateCSRFToken(): bool {
 
+function validateCSRFToken(): bool
+{
+    $expectedToken = $_SESSION['csrf_token'] ?? null;
+    $submittedToken = $_POST['csrf_token'] ?? null;
+
+    // Both values must be strings.
     if (
-        $_SERVER['REQUEST_METHOD'] !== 'POST' ||
-        empty($_POST['csrf_token']) ||
-        empty($_SESSION['csrf_token'])
+        !is_string($expectedToken) ||
+        !is_string($submittedToken)
     ) {
         return false;
     }
 
-    return hash_equals(
-        $_SESSION['csrf_token'],
-        $_POST['csrf_token']
-    );
+    // Reject empty tokens.
+    if (
+        $expectedToken === '' ||
+        $submittedToken === ''
+    ) {
+        return false;
+    }
+
+    // Compare tokens securely.
+    return hash_equals($expectedToken, $submittedToken);
 }
 
 
