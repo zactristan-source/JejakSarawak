@@ -18,14 +18,17 @@ try {
     $totalProducts = count_catalogue_products($pdo, $filters);
     $totalPages = max(1, (int) ceil($totalProducts / $perPage));
     $currentPage = min((int) $filters['page'], $totalPages);
-    $products = fetch_catalogue_products($pdo, $filters, $perPage, ($currentPage - 1) * $perPage);
+    $offset = ($currentPage - 1) * $perPage;
+    $products = fetch_catalogue_products($pdo, $filters, $perPage, $offset);
 } catch (Throwable $exception) {
     error_log('JejakSarawak catalogue error: ' . $exception->getMessage());
     $databaseError = true;
 }
 
-$firstResult = $totalProducts > 0 ? (($currentPage - 1) * $perPage) + 1 : 0;
-$lastResult = min($currentPage * $perPage, $totalProducts);
+if ($totalProducts > 0 && !$databaseError) {
+    $firstResult = $offset + 1;
+    $lastResult = min($offset + $perPage, $totalProducts);
+}
 $pageTitle = 'Shop Sarawak Crafts | JejakSarawak';
 $activePage = 'shop';
 

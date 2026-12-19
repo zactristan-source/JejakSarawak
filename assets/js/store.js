@@ -1,29 +1,32 @@
-(() => {
-    const menuToggle = document.querySelector('.menu-toggle');
-    const mobileNav = document.getElementById('mobile-nav');
+const menuButton = document.querySelector('.menu-toggle');
+const mobileMenu = document.getElementById('mobile-nav');
 
-    if (menuToggle && mobileNav) {
-        menuToggle.addEventListener('click', () => {
-            const isExpanded = menuToggle.getAttribute('aria-expanded') === 'true';
-            menuToggle.setAttribute('aria-expanded', String(!isExpanded));
-            mobileNav.hidden = isExpanded;
-            mobileNav.classList.toggle('is-open', !isExpanded);
-        });
-    }
+function toggleMenu() {
+    const opening = mobileMenu.hidden;
+    mobileMenu.hidden = !opening;
+    mobileMenu.classList.toggle('is-open', opening);
+    menuButton.setAttribute('aria-expanded', String(opening));
+}
 
-    const toast = document.getElementById('store-toast');
+if (menuButton && mobileMenu) {
+    menuButton.addEventListener('click', toggleMenu);
+}
 
-    function showToast(message) {
-        if (!toast) return;
-        toast.textContent = message;
-        toast.classList.add('is-visible');
-        window.clearTimeout(showToast.timeoutId);
-        showToast.timeoutId = window.setTimeout(() => toast.classList.remove('is-visible'), 3600);
-    }
+const cartButton = document.querySelector('[data-cart-pending]');
+const message = document.getElementById('store-toast');
+let messageTimer;
 
-    document.querySelectorAll('[data-cart-pending]').forEach((button) => {
-        button.addEventListener('click', () => {
-            showToast('The shopping cart is being integrated by Member 3. This product page is ready for that connection.');
-        });
-    });
-})();
+function hideMessage() {
+    message.classList.remove('is-visible');
+}
+
+function showCartMessage() {
+    message.textContent = 'The shopping cart is being integrated by Member 3. This product page is ready for that connection.';
+    message.classList.add('is-visible');
+    clearTimeout(messageTimer);
+    messageTimer = setTimeout(hideMessage, 3600);
+}
+
+if (cartButton && message) {
+    cartButton.addEventListener('click', showCartMessage);
+}

@@ -5,9 +5,20 @@ require_once __DIR__ . '/../includes/store-helpers.php';
 
 function catalogue_parse_price(mixed $value): ?string
 {
-    $value = trim((string) $value);
-    if ($value === '' || !preg_match('/^\d{1,5}(?:\.\d{1,2})?$/', $value)) {
+    if (!is_scalar($value)) {
         return null;
+    }
+
+    $parts = explode('.', trim((string) $value));
+    $whole = $parts[0];
+    if (count($parts) > 2 || !ctype_digit($whole) || strlen($whole) > 5) {
+        return null;
+    }
+    if (isset($parts[1])) {
+        $cents = $parts[1];
+        if (!ctype_digit($cents) || strlen($cents) > 2) {
+            return null;
+        }
     }
     return number_format((float) $value, 2, '.', '');
 }
@@ -90,12 +101,16 @@ function catalogue_bind_parameters(PDOStatement $statement, array $parameters): 
 function fetch_catalogue_products(PDO $pdo, array $filters, int $limit = 6, int $offset = 0): array
 {
     [$where, $parameters] = catalogue_where($filters);
-    $orderBy = match ($filters['sort']) {
-        'price_asc' => 'p.price ASC, p.product_id DESC',
-        'price_desc' => 'p.price DESC, p.product_id DESC',
-        'newest' => 'p.created_at DESC, p.product_id DESC',
-        default => 'p.is_featured DESC, p.created_at DESC, p.product_id DESC',
-    };
+    $sort = $filters['sort'];
+    if ($sort === 'price_asc') {
+        $orderBy = 'p.price ASC, p.product_id DESC';
+    } elseif ($sort === 'price_desc') {
+        $orderBy = 'p.price DESC, p.product_id DESC';
+    } elseif ($sort === 'newest') {
+        $orderBy = 'p.created_at DESC, p.product_id DESC';
+    } else {
+        $orderBy = 'p.is_featured DESC, p.created_at DESC, p.product_id DESC';
+    }
 
     $sql = "
         SELECT p.product_id, p.category_id, p.product_name, p.description, p.price,
@@ -161,20 +176,8 @@ function fetch_home_categories(PDO $pdo): array
 
 function fetch_featured_products(PDO $pdo, int $limit = 4): array
 {
-    $statement = $pdo->prepare("
-        SELECT p.product_id, p.category_id, p.product_name, p.description, p.price,
-               p.stock_quantity, p.image_path, p.is_available, p.is_featured,
-               p.created_at, c.category_name
-        FROM products p
-        INNER JOIN categories c ON c.category_id = p.category_id
-        WHERE p.is_available = 1
-        ORDER BY p.is_featured DESC, p.created_at DESC, p.product_id DESC
-        LIMIT :limit
-    ");
-    $statement->bindValue(':limit', max(1, min($limit, 12)), PDO::PARAM_INT);
-    $statement->execute();
-
-    return $statement->fetchAll();
+    $filters = catalogue_parse_filters([]);
+    return fetch_catalogue_products($pdo, $filters, min($limit, 12));
 }
 
 function fetch_product_detail(PDO $pdo, int $productId): ?array
@@ -192,7 +195,10 @@ function fetch_product_detail(PDO $pdo, int $productId): ?array
     $statement->execute();
     $product = $statement->fetch();
 
-    return $product === false ? null : $product;
+    if ($product === false) {
+        return null;
+    }
+    return $product;
 }
 
 function catalogue_page_url(array $filters, int $page): string
@@ -205,7 +211,11 @@ function catalogue_page_url(array $filters, int $page): string
         'sort' => $filters['sort'],
         'page' => $page,
     ];
-    $query = array_filter($query, static fn ($value): bool => $value !== null && $value !== '');
+    foreach ($query as $key => $value) {
+        if ($value === null || $value === '') {
+            unset($query[$key]);
+        }
+    }
 
     return app_url('products/index.php') . '?' . http_build_query($query);
 }

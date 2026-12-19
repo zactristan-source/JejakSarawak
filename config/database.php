@@ -1,10 +1,6 @@
 <?php
 declare(strict_types=1);
 
-/**
- * Local PDO bootstrap for the storefront.
- * M7 should review and align this with the final shared security/PDO component.
- */
 function db_connection(): PDO
 {
     static $connection = null;
