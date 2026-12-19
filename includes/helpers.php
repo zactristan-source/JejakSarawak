@@ -33,12 +33,24 @@ function safe_next(?string $next, string $fallback): string
     if ($next === null || $next === '' || $next[0] !== '/') {
         return $fallback;
     }
-    if (str_starts_with($next, '//') || str_contains($next, '\\') || preg_match('/[\x00-\x1F\x7F]/', $next)) {
+
+    if (
+        str_starts_with($next, '//') ||
+        str_contains($next, '\\') ||
+        preg_match('/[\x00-\x1F\x7F]/', $next)
+    ) {
         return $fallback;
     }
-    if (APP_BASE !== '' && !str_starts_with($next, APP_BASE . '/')) {
-        return $fallback;
+
+    // Accept application-relative paths and add APP_BASE.
+    if (APP_BASE !== '') {
+        if (str_starts_with($next, APP_BASE . '/')) {
+            return $next;
+        }
+
+        return APP_BASE . $next;
     }
+
     return $next;
 }
 
