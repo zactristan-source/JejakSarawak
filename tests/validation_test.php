@@ -1,6 +1,16 @@
 <?php
 /** CLI boundary tests for the registration/profile rules.  Run: php tests/m2/validation_test.php */
-require_once __DIR__ . '/../../includes/validation.php';
+// Locate the project root by walking up until includes/validation.php is found,
+// so this file works from tests/ and from tests/m2/ without editing paths.
+$root = __DIR__;
+while (!is_file($root . '/includes/validation.php') && dirname($root) !== $root) {
+    $root = dirname($root);
+}
+if (!is_file($root . '/includes/validation.php')) {
+    fwrite(STDERR, "Cannot find includes/validation.php above " . __DIR__ . "\n");
+    exit(2);
+}
+require_once $root . '/includes/validation.php';
 $pass = $fail = 0;
 function t(string $label, bool $cond): void { global $pass, $fail; $cond ? $pass++ : $fail++; echo ($cond ? 'PASS' : 'FAIL') . "  $label\n"; }
 $ok  = fn($r) => $r === null;
@@ -64,7 +74,7 @@ t('array inputs (name[]=) rejected, no crash', isset($e['full_name'], $e['email'
     'password' => 'Kraf@Sarawak2026', 'password_confirm' => 'Kraf@Sarawak2026']);
 t('fully valid registration has no errors', $e === []);
 // Open-redirect guard
-define('APP_BASE', '/JejakSarawak'); require_once __DIR__ . '/../../includes/helpers.php';
+define('APP_BASE', '/JejakSarawak'); require_once $root . '/includes/helpers.php';
 t('next: external URL blocked',   safe_next('https://evil.com', '/x') === '/x');
 t('next: //evil blocked',         safe_next('//evil.com', '/x') === '/x');
 t('next: other path blocked',     safe_next('/other', '/x') === '/x');
