@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# End-to-end checks against a running site.  Usage: BASE=http://127.0.0.1:8080 DBCMD="mysql jejaksarawak" bash tests/m2/http_flow_test.sh
+# End-to-end checks against a running site.  Usage: BASE=http://127.0.0.1:8080 DBCMD="mysql jejaksarawak" bash tests/http_flow_test.sh
 BASE=${BASE:-http://127.0.0.1:8080}; DBCMD=${DBCMD:-mysql jejaksarawak}
 J=$(mktemp -d); pass=0; fail=0
 ck(){ if [ "$2" = "$3" ]; then pass=$((pass+1)); echo "PASS  $1"; else fail=$((fail+1)); echo "FAIL  $1 (expected '$3', got '$2')"; fi; }

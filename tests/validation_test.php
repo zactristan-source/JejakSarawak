@@ -1,5 +1,5 @@
 <?php
-/** CLI boundary tests for the registration/profile rules.  Run: php tests/m2/validation_test.php */
+/** CLI boundary tests for the registration/profile rules.  Run: php tests/validation_test.php */
 require_once __DIR__ . '/../includes/validation.php';
 $pass = $fail = 0;
 function t(string $label, bool $cond): void { global $pass, $fail; $cond ? $pass++ : $fail++; echo ($cond ? 'PASS' : 'FAIL') . "  $label\n"; }
@@ -64,10 +64,10 @@ t('array inputs (name[]=) rejected, no crash', isset($e['full_name'], $e['email'
     'password' => 'Kraf@Sarawak2026', 'password_confirm' => 'Kraf@Sarawak2026']);
 t('fully valid registration has no errors', $e === []);
 // Open-redirect guard
-define('APP_BASE', '/JejakSarawak'); require_once __DIR__ . '/../../includes/helpers.php';
+define('APP_BASE', '/JejakSarawak'); require_once __DIR__ . '/../includes/helpers.php';
 t('next: external URL blocked',   safe_next('https://evil.com', '/x') === '/x');
 t('next: //evil blocked',         safe_next('//evil.com', '/x') === '/x');
-t('next: other path blocked',     safe_next('/other', '/x') === '/x');
+t('next: application-relative path gets APP_BASE prefix', safe_next('/other', '/x') === '/JejakSarawak/other');
 t('next: backslash blocked',      safe_next('/JejakSarawak/\\evil', '/x') === '/x');
 t('next: local path allowed',     safe_next('/JejakSarawak/cart/checkout.php', '/x') === '/JejakSarawak/cart/checkout.php');
 echo "\n$pass passed, $fail failed\n"; exit($fail ? 1 : 0);
