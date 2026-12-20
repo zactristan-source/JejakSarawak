@@ -9,11 +9,13 @@ require_once __DIR__ . '/../../config/database.php';
 // 2. Retrieve orders from MariaDB
 $sql = "
     SELECT
-        o.order_reference AS id,
-        u.full_name AS customer,
-        DATE(o.created_at) AS date,
-        o.total_amount AS total,
-        o.status
+    o.order_id,
+    o.order_reference AS id,
+    u.full_name AS customer,
+    DATE(o.created_at) AS date,
+    o.total_amount AS total,
+    o.status
+
     FROM orders o
     INNER JOIN users u ON o.user_id = u.user_id
     ORDER BY o.created_at DESC
@@ -558,9 +560,10 @@ $filteredCount = count($filteredOrders);
                         <tr>
 
                             <td class="order-id">
-    <a href="view.php?id=<?= urlencode($order['id']) ?>">
-        <?= htmlspecialchars($order['id']) ?>
-    </a>
+<a href="view.php?id=<?= (int) $order['order_id'] ?>">
+    <?= htmlspecialchars($order['id']) ?>
+</a>
+
 </td>
 
                             <td>

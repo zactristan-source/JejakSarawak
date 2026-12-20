@@ -1,18 +1,18 @@
 
 <?php
 // JejakSarawak - Member 6
-// Stage 4: Order Details
+// Stage 4 and Stage 5: Order Details and Status Update
 
 require_once __DIR__ . '/../../config/database.php';
 
-// Get order ID from URL
+// Get order ID
 $orderId = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT);
 
 if (!$orderId) {
-    die('Invalid order ID.');
+    exit('Invalid order ID.');
 }
 
-// Get order and customer details
+// Get order and customer information
 $orderQuery = "
     SELECT
         o.*,
@@ -30,10 +30,10 @@ $stmt->execute(['order_id' => $orderId]);
 $order = $stmt->fetch();
 
 if (!$order) {
-    die('Order not found.');
+    exit('Order not found.');
 }
 
-// Get products in this order
+// Get ordered products
 $itemQuery = "
     SELECT
         product_id,
@@ -50,6 +50,7 @@ $itemStmt->execute(['order_id' => $orderId]);
 
 $orderItems = $itemStmt->fetchAll();
 
+// Helper functions
 function e($value) {
     return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
 }
@@ -61,6 +62,18 @@ function money($amount) {
 function formatStatus($status) {
     return ucwords(str_replace('_', ' ', $status));
 }
+
+// Allowed next statuses
+$nextStatuses = [
+    'pending_payment' => ['confirmed', 'cancelled', 'failed'],
+    'confirmed' => ['processing', 'cancelled'],
+    'processing' => ['completed', 'cancelled'],
+    'completed' => [],
+    'cancelled' => [],
+    'failed' => []
+];
+
+$availableStatuses = $nextStatuses[$order['status']] ?? [];
 ?>
 
 <!DOCTYPE html>
@@ -68,6 +81,7 @@ function formatStatus($status) {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
     <title>Order Details - JejakSarawak</title>
 
     <style>
@@ -92,17 +106,30 @@ function formatStatus($status) {
             gap: 15px;
         }
 
-        h1 {
+        h1, h2 {
             color: #245c46;
+        }
+
+        h1 {
             margin: 0;
         }
 
-        .back-btn {
+        h2 {
+            margin-top: 0;
+        }
+
+        .back-btn, button {
             background: #245c46;
             color: white;
             padding: 10px 18px;
             text-decoration: none;
+            border: none;
             border-radius: 6px;
+            cursor: pointer;
+        }
+
+        button:hover, .back-btn:hover {
+            background: #194632;
         }
 
         .card {
@@ -113,11 +140,6 @@ function formatStatus($status) {
             box-shadow: 0 2px 8px rgba(0,0,0,0.05);
         }
 
-        h2 {
-            color: #245c46;
-            margin-top: 0;
-        }
-
         .details-grid {
             display: grid;
             grid-template-columns: repeat(2, 1fr);
@@ -125,13 +147,41 @@ function formatStatus($status) {
         }
 
         .detail-label {
+            display: block;
             color: #777;
             font-size: 13px;
-            margin-bottom: 5px;
+            margin-bottom: 6px;
         }
 
         .detail-value {
             font-weight: bold;
+        }
+
+        .status {
+            display: inline-block;
+            background: #e5f2e9;
+            color: #245c46;
+            padding: 7px 13px;
+            border-radius: 20px;
+            font-weight: bold;
+        }
+
+        .success-message {
+            background: #e5f2e9;
+            color: #245c46;
+            padding: 13px 16px;
+            border-radius: 6px;
+            margin-bottom: 20px;
+        }
+
+        select {
+            display: block;
+            width: 100%;
+            max-width: 350px;
+            padding: 11px;
+            margin: 10px 0 15px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
         }
 
         table {
@@ -162,12 +212,9 @@ function formatStatus($status) {
             margin-top: 20px;
         }
 
-        .status {
-            display: inline-block;
-            background: #e5f2e9;
-            color: #245c46;
-            padding: 6px 12px;
-            border-radius: 20px;
+        .no-update {
+            color: #777;
+            font-size: 14px;
         }
 
         @media (max-width: 650px) {
@@ -200,6 +247,13 @@ function formatStatus($status) {
         <a href="index.php" class="back-btn">Back to Orders</a>
     </div>
 
+    <?php if (isset($_GET['updated']) && $_GET['updated'] === '1'): ?>
+        <div class="success-message">
+            Order status updated successfully!
+        </div>
+    <?php endif; ?>
+
+    <!-- Order Information -->
     <div class="card">
         <h2>Order Information</h2>
 
@@ -207,27 +261,82 @@ function formatStatus($status) {
 
             <div>
                 <div class="detail-label">Order Reference</div>
-                <div class="detail-value"><?= e($order['order_reference']) ?></div>
+                <div class="detail-value">
+                    <?= e($order['order_reference']) ?>
+                </div>
             </div>
 
             <div>
                 <div class="detail-label">Order Date</div>
-                <div class="detail-value"><?= e($order['created_at']) ?></div>
-            </div>
-
-            <div>
-                <div class="detail-label">Order Status</div>
-                <div class="status"><?= e(formatStatus($order['status'])) ?></div>
+                <div class="detail-value">
+                    <?= e($order['created_at']) ?>
+                </div>
             </div>
 
             <div>
                 <div class="detail-label">Order ID</div>
-                <div class="detail-value"><?= e($order['order_id']) ?></div>
+                <div class="detail-value">
+                    <?= e($order['order_id']) ?>
+                </div>
+            </div>
+
+            <div>
+                <div class="detail-label">Current Order Status</div>
+                <div class="status">
+                    <?= e(formatStatus($order['status'])) ?>
+                </div>
             </div>
 
         </div>
     </div>
 
+    <!-- Update Order Status -->
+    <div class="card">
+        <h2>Update Order Status</h2>
+
+        <?php if (!empty($availableStatuses)): ?>
+
+            <form action="update_status.php" method="POST">
+
+                <input
+                    type="hidden"
+                    name="order_id"
+                    value="<?= (int) $order['order_id'] ?>"
+                >
+
+                <label class="detail-label" for="status">
+                    Select New Status
+                </label>
+
+                <select name="status" id="status" required>
+                    <option value="">Select New Status</option>
+
+                    <?php foreach ($availableStatuses as $status): ?>
+                        <option value="<?= e($status) ?>">
+                            <?= e(formatStatus($status)) ?>
+                        </option>
+                    <?php endforeach; ?>
+
+                </select>
+
+                <button type="submit">
+                    Update Status
+                </button>
+
+            </form>
+
+        <?php else: ?>
+
+            <p class="no-update">
+                This order has reached its final status.
+                No further status update is available.
+            </p>
+
+        <?php endif; ?>
+
+    </div>
+
+    <!-- Customer Information -->
     <div class="card">
         <h2>Customer Information</h2>
 
@@ -235,22 +344,29 @@ function formatStatus($status) {
 
             <div>
                 <div class="detail-label">Customer Name</div>
-                <div class="detail-value"><?= e($order['full_name'] ?? $order['recipient_name']) ?></div>
+                <div class="detail-value">
+                    <?= e($order['full_name'] ?? $order['recipient_name']) ?>
+                </div>
             </div>
 
             <div>
                 <div class="detail-label">Email</div>
-                <div class="detail-value"><?= e($order['email'] ?? 'Not available') ?></div>
+                <div class="detail-value">
+                    <?= e($order['email'] ?? 'Not available') ?>
+                </div>
             </div>
 
             <div>
                 <div class="detail-label">Customer Phone</div>
-                <div class="detail-value"><?= e($order['customer_phone'] ?? 'Not available') ?></div>
+                <div class="detail-value">
+                    <?= e($order['customer_phone'] ?? 'Not available') ?>
+                </div>
             </div>
 
         </div>
     </div>
 
+    <!-- Delivery Information -->
     <div class="card">
         <h2>Delivery Information</h2>
 
@@ -258,22 +374,29 @@ function formatStatus($status) {
 
             <div>
                 <div class="detail-label">Recipient Name</div>
-                <div class="detail-value"><?= e($order['recipient_name']) ?></div>
+                <div class="detail-value">
+                    <?= e($order['recipient_name']) ?>
+                </div>
             </div>
 
             <div>
                 <div class="detail-label">Recipient Phone</div>
-                <div class="detail-value"><?= e($order['recipient_phone']) ?></div>
+                <div class="detail-value">
+                    <?= e($order['recipient_phone']) ?>
+                </div>
             </div>
 
             <div>
                 <div class="detail-label">Delivery Address</div>
-                <div class="detail-value"><?= e($order['delivery_address']) ?></div>
+                <div class="detail-value">
+                    <?= e($order['delivery_address']) ?>
+                </div>
             </div>
 
         </div>
     </div>
 
+    <!-- Ordered Products -->
     <div class="card">
         <h2>Ordered Products</h2>
 
@@ -288,20 +411,32 @@ function formatStatus($status) {
             </thead>
 
             <tbody>
+
                 <?php if (empty($orderItems)): ?>
+
                     <tr>
-                        <td colspan="4">No products found for this order.</td>
+                        <td colspan="4">
+                            No products found for this order.
+                        </td>
                     </tr>
+
                 <?php else: ?>
+
                     <?php foreach ($orderItems as $item): ?>
+
                         <tr>
                             <td><?= e($item['product_name']) ?></td>
                             <td><?= money($item['unit_price']) ?></td>
                             <td><?= e($item['quantity']) ?></td>
-                            <td class="amount"><?= money($item['item_total']) ?></td>
+                            <td class="amount">
+                                <?= money($item['item_total']) ?>
+                            </td>
                         </tr>
+
                     <?php endforeach; ?>
+
                 <?php endif; ?>
+
             </tbody>
         </table>
 
@@ -309,6 +444,7 @@ function formatStatus($status) {
             Subtotal: <?= money($order['subtotal']) ?><br><br>
             Total Amount: <?= money($order['total_amount']) ?>
         </div>
+
     </div>
 
 </div>
