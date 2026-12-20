@@ -62,11 +62,14 @@ function validateDelivery(array $data): array
     }
 
     // 6. City validation.
-    if (!preg_match('/^[\p{L} ]+$/uD', $city)) {
-        $errors['city'] =
-            'City must contain letters and spaces only.';
+    if (
+    mb_strlen($city) < 1 ||
+    mb_strlen($city) > 100 ||
+    !preg_match('/^[\p{L} ]+$/uD', $city)
+    ) {
+    $errors['city'] =
+        'City must contain 1-100 characters, letters and spaces only.';
     }
-
     // 7. Allowed Malaysian states and federal territories.
     $allowedStates = [
         'Johor',

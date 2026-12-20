@@ -34,8 +34,12 @@ const rules = {
   },
 
   city: {
-    check: value => /^[\p{L} ]+$/u.test(value),
-    error: 'City must contain letters and spaces only.'
+    check: value =>
+        value.length >= 1 &&
+        value.length <= 100 &&
+        /^[\p{L} ]+$/u.test(value),
+
+    error: 'City must contain 1-100 characters, letters and spaces only.'
   },
 
   state: {
@@ -126,10 +130,22 @@ Object.keys(rules).forEach(fieldName => {
   });
 });
 
-// Handle checkout form submission.
+
+// Handle actual checkout submission.
+
+const button = document.querySelector('#place-order');
+
+let submitting = false;
+let checkoutCompleted = false;
 
 form.addEventListener('submit', async event => {
+
     event.preventDefault();
+
+    // Prevent repeated submissions.
+    if (submitting || checkoutCompleted || button.disabled) {
+        return;
+    }
 
     message.className = 'message';
     message.textContent = '';
@@ -137,9 +153,11 @@ form.addEventListener('submit', async event => {
     let allValid = true;
     let firstInvalid = null;
 
-    // 1. Client-side validation.
+    // 1. Client-side delivery validation.
     Object.keys(rules).forEach(fieldName => {
+
         if (!validateField(fieldName)) {
+
             allValid = false;
 
             if (!firstInvalid) {
@@ -149,77 +167,100 @@ form.addEventListener('submit', async event => {
     });
 
     if (!allValid) {
+
         message.textContent =
             'Please correct the highlighted fields above.';
+
         message.classList.add('error');
+
         firstInvalid.focus();
+
         return;
     }
 
-    // 2. Collect form information.
+    // 2. Collect form data, including the CSRF token.
     const formData = new FormData(form);
-    const button = document.querySelector('#place-order');
 
-    // 3. Show loading state.
+    submitting = true;
+
     button.disabled = true;
     button.textContent = 'Processing...';
 
     try {
-        // 4. Send POST request to PHP.
-        const response = await fetch('process.php', {
+
+        // 3. Submit the checkout request.
+        const response = await fetch(form.action, {
             method: 'POST',
-            body: formData
+            body: formData,
+            credentials: 'same-origin'
         });
 
-        // 5. Read JSON response.
         const result = await response.json();
 
-        // 6. Handle server-side validation errors.
+        // 4. Handle validation or payment failure.
         if (!response.ok || result.success !== true) {
 
             if (result.errors) {
+
                 Object.entries(result.errors).forEach(
                     ([fieldName, errorMessage]) => {
-                        showServerError(fieldName, errorMessage);
+                        showServerError(
+                            fieldName,
+                            errorMessage
+                        );
                     }
                 );
             }
 
             message.textContent =
-                result.message || 'Checkout validation failed.';
+                result.message || 'Checkout failed.';
 
             message.classList.add('error');
+
             return;
         }
 
-        // 7. Temporary dummy payment simulation.
-        const scenario = formData.get('scenario');
-
-        if (scenario === 'failure') {
-            message.textContent =
-                'Demo: payment failed. No order was created or stock deducted.';
-
-            message.classList.add('error');
-
-        } else {
-            message.textContent =
-                'Server validation passed. Dummy payment succeeded. No order has been created yet.';
-
-            message.classList.add('ok');
-        }
-
-    } catch (error) {
-        // 8. Handle network or unexpected response errors.
-        console.error(error);
+        // 5. Handle successful payment.
+        checkoutCompleted = true;
 
         message.textContent =
-            'Unable to process checkout. Please try again.';
+            result.message +
+            ' Order reference: ' +
+            result.order_reference;
+
+        message.classList.add('ok');
+
+        button.textContent = 'Order placed';
+        window.location.assign(
+            'receipt.php?order_id=' +
+            encodeURIComponent(result.order_id)
+);
+
+    } catch (error) {
+
+        console.error(error);
+
+        // The request may have reached the server.
+        // Do not immediately submit another payment.
+        checkoutCompleted = true;
+
+        message.textContent =
+            'Unable to confirm the checkout result. ' +
+            'Please refresh and check your cart before retrying.';
 
         message.classList.add('error');
 
+        button.textContent = 'Refresh page';
+
     } finally {
-        // 9. Restore the payment button.
-        button.disabled = false;
-        button.textContent = 'Simulate payment';
+
+        submitting = false;
+
+        // Allow retry only when checkout was not completed.
+        if (!checkoutCompleted) {
+
+            button.disabled = false;
+            button.textContent = 'Place order';
+        }
     }
 });
