@@ -27,6 +27,13 @@ $currentSearch = trim((string) ($_GET['q'] ?? ''));
             <a href="<?= e(app_url()) ?>" <?= $activePage === 'home' ? 'aria-current="page"' : '' ?>>Home</a>
             <a href="<?= e(app_url('products/index.php')) ?>" <?= $activePage === 'shop' ? 'aria-current="page"' : '' ?>>Shop</a>
             <a href="<?= e(app_url('#our-story')) ?>">Our story</a>
+            <a href="<?= e(app_url('cart/index.php')) ?>">Cart</a>
+
+<a href="<?= e(app_url(
+    auth_user() ? 'auth/profile.php' : 'auth/login.php'
+)) ?>">
+    <?= auth_user() ? 'My Account' : 'Login' ?>
+</a>
         </nav>
         <form class="header-search" action="<?= e(app_url('products/index.php')) ?>" method="get" role="search">
             <label class="visually-hidden" for="header-search-input">Search crafts</label>
@@ -44,6 +51,13 @@ $currentSearch = trim((string) ($_GET['q'] ?? ''));
             <a href="<?= e(app_url()) ?>">Home</a>
             <a href="<?= e(app_url('products/index.php')) ?>">Shop all crafts</a>
             <a href="<?= e(app_url('#our-story')) ?>">Our story</a>
+            <a href="<?= e(app_url('cart/index.php')) ?>">Cart</a>
+
+<a href="<?= e(app_url(
+    auth_user() ? 'auth/profile.php' : 'auth/login.php'
+)) ?>">
+    <?= auth_user() ? 'My Account' : 'Login' ?>
+</a>
         </nav>
         <form class="mobile-search" action="<?= e(app_url('products/index.php')) ?>" method="get" role="search">
             <label class="visually-hidden" for="mobile-search-input">Search crafts</label>

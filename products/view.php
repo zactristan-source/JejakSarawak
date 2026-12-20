@@ -59,12 +59,31 @@ require_once __DIR__ . '/../includes/store-header.php';
                         <?php endif; ?>
                     </div>
                     <div class="detail-actions">
-                        <button class="button button-primary" type="button" data-cart-pending <?= (int) $product['stock_quantity'] <= 0 ? 'disabled' : '' ?>>
-                            <?= (int) $product['stock_quantity'] > 0 ? 'Add to cart' : 'Out of stock' ?>
-                        </button>
+                        <form method="POST"
+      action="<?= e(app_url('cart/cart_action.php')) ?>">
+
+    <?= csrfField() ?>
+
+    <input type="hidden" name="action" value="add">
+
+    <input type="hidden" name="product_id"
+           value="<?= (int) $product['product_id'] ?>">
+
+    <input type="hidden" name="quantity" value="1">
+
+    <button class="button button-primary"
+            type="submit"
+            <?= (int) $product['stock_quantity'] <= 0
+                ? 'disabled' : '' ?>>
+
+        <?= (int) $product['stock_quantity'] > 0
+            ? 'Add to cart' : 'Out of stock' ?>
+
+    </button>
+
+</form>
                         <a class="button button-outline" href="<?= e(app_url('products/index.php')) ?>">Continue shopping</a>
                     </div>
-                    <p class="integration-note">Cart actions will be connected when Member 3's shared shopping cart module is integrated.</p>
                     <div class="product-meta">
                         <h2>Product details</h2>
                         <dl>
