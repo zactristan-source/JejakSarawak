@@ -14,7 +14,7 @@ if (is_file($local)) {
 }
 define('APP_ENV', $env);
 define('APP_BASE', rtrim($base, '/'));
-define('ADMIN_HOME', '/admin/members.php');   // change to the M6 dashboard when ready
+define('ADMIN_HOME', '/orders/admin/analytics.php');   // change to the M6 dashboard when ready
 define('SESSION_IDLE_TIMEOUT', 1800);          // 30 minutes of inactivity
 define('SESSION_ABSOLUTE_TIMEOUT', 28800);     // 8 hours maximum
 define('LOGIN_MAX_FAILURES', 5);

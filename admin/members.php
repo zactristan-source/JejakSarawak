@@ -69,10 +69,15 @@ $rows = $st->fetchAll();
 $stats = db()->query("SELECT COUNT(*) total, SUM(status='active') active, SUM(status='suspended') suspended FROM users WHERE role='member'")->fetch();
 $filters = array_filter(['q' => $q, 'role' => $role, 'status' => $status, 'state' => $state, 'sort' => $sort, 'dir' => strtolower($dir)]);
 
-$pageTitle = 'Manage members';
-require __DIR__ . '/../includes/header.php';
+$adminBaseUrl = url('/');
+$adminPageTitle = 'Manage Members';
+$adminActivePage = 'members';
+$adminDisplayName = $admin['full_name'];
+$adminExtraStylesheet = url('/assets/css/m2-auth.css');
+
+require __DIR__ . '/../includes/admin-header.php';
 ?>
-<main class="container wide-page">
+<div class="container wide-page">
   <h1>Members</h1>
   <p class="lead"><?= (int) $stats['total'] ?> members · <?= (int) $stats['active'] ?> active · <?= (int) $stats['suspended'] ?> suspended</p>
 
@@ -124,5 +129,5 @@ require __DIR__ . '/../includes/header.php';
     <?php endfor; ?>
   </nav>
   <p class="small">Suspended members cannot sign in or buy; an open session is ended on their next request.</p>
-</main>
-<?php require __DIR__ . '/../includes/footer.php'; ?>
+</div>
+<?php require __DIR__ . '/../includes/admin-footer.php'; ?>

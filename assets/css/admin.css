@@ -489,3 +489,32 @@
         padding: 16px;
     }
 }
+/* Shared administrator logout */
+.admin-nav .admin-logout-btn {
+    display: block;
+    width: 100%;
+    padding: 11px 14px;
+    border: 0;
+    border-radius: var(--admin-radius);
+    background: transparent;
+    color: #e0e9e3;
+    text-align: left;
+    cursor: pointer;
+}
+
+.admin-nav .admin-logout-btn:hover {
+    background: rgba(255, 255, 255, 0.10);
+}
+
+.admin-nav .admin-logout-btn:focus-visible {
+    outline: 2px solid #ffffff;
+    outline-offset: 2px;
+}
+
+.admin-body {
+    padding: 0;
+}
+
+.admin-main {
+    min-width: 0;
+}

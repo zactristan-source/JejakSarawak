@@ -34,6 +34,20 @@ $adminEscape = static function (string $value): string {
     <title><?= $adminEscape($adminPageTitle) ?> |
         JejakSarawak Admin</title>
 
+<title><?= $adminEscape($adminPageTitle) ?> |
+    JejakSarawak Admin</title>
+
+<?php if (isset($adminExtraStylesheet)): ?>
+    <link rel="stylesheet"
+          href="<?= $adminEscape($adminExtraStylesheet) ?>">
+<?php endif; ?>
+
+<?php if (isset($adminInlineCss)): ?>
+    <style>
+        <?= $adminInlineCss ?>
+    </style>
+<?php endif; ?>
+
     <link rel="stylesheet"
           href="<?= $adminEscape($adminBaseUrl) ?>assets/css/admin.css">
 </head>
@@ -59,3 +73,11 @@ $adminEscape = static function (string $value): string {
         </header>
 
         <main class="admin-main">
+
+<?php foreach (flash_get() as $message): ?>
+    <div class="admin-alert <?= $message['type'] === 'success'
+        ? 'admin-alert-success'
+        : 'admin-alert-error' ?>">
+        <?= $adminEscape($message['message']) ?>
+    </div>
+<?php endforeach; ?>
