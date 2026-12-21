@@ -1,14 +1,22 @@
-
 <?php
+declare(strict_types=1);
+
 // JejakSarawak - Member 6
 // Stage 4 and Stage 5: Order Details and Status Update
 
-require_once __DIR__ . '/../../config/database.php';
+require_once __DIR__ . '/../../includes/bootstrap.php';
+
+no_cache();
+require_admin();
+
+// Connect using the shared database function.
+$pdo = db();
 
 // Get order ID
 $orderId = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT);
 
 if (!$orderId) {
+    http_response_code(400);
     exit('Invalid order ID.');
 }
 
@@ -27,9 +35,10 @@ $orderQuery = "
 $stmt = $pdo->prepare($orderQuery);
 $stmt->execute(['order_id' => $orderId]);
 
-$order = $stmt->fetch();
+$order = $stmt->fetch(PDO::FETCH_ASSOC);
 
 if (!$order) {
+    http_response_code(404);
     exit('Order not found.');
 }
 
@@ -48,29 +57,32 @@ $itemQuery = "
 $itemStmt = $pdo->prepare($itemQuery);
 $itemStmt->execute(['order_id' => $orderId]);
 
-$orderItems = $itemStmt->fetchAll();
+$orderItems = $itemStmt->fetchAll(PDO::FETCH_ASSOC);
 
 // Helper functions
-function e($value) {
+function e($value): string
+{
     return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
 }
 
-function money($amount) {
+function money($amount): string
+{
     return 'RM ' . number_format((float) $amount, 2);
 }
 
-function formatStatus($status) {
-    return ucwords(str_replace('_', ' ', $status));
+function formatStatus($status): string
+{
+    return ucwords(str_replace('_', ' ', (string) $status));
 }
 
 // Allowed next statuses
 $nextStatuses = [
     'pending_payment' => ['confirmed', 'cancelled', 'failed'],
-    'confirmed' => ['processing', 'cancelled'],
-    'processing' => ['completed', 'cancelled'],
-    'completed' => [],
-    'cancelled' => [],
-    'failed' => []
+    'confirmed'       => ['processing', 'cancelled'],
+    'processing'      => ['completed', 'cancelled'],
+    'completed'       => [],
+    'cancelled'       => [],
+    'failed'          => []
 ];
 
 $availableStatuses = $nextStatuses[$order['status']] ?? [];
@@ -85,6 +97,10 @@ $availableStatuses = $nextStatuses[$order['status']] ?? [];
     <title>Order Details - JejakSarawak</title>
 
     <style>
+        * {
+            box-sizing: border-box;
+        }
+
         body {
             font-family: Arial, sans-serif;
             background: #f5f8f6;
@@ -297,6 +313,8 @@ $availableStatuses = $nextStatuses[$order['status']] ?? [];
         <?php if (!empty($availableStatuses)): ?>
 
             <form action="update_status.php" method="POST">
+
+                <?= csrfField() ?>
 
                 <input
                     type="hidden"

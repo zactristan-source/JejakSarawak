@@ -1,9 +1,12 @@
-
 <?php
 // JejakSarawak - Member 6
 // Stage 2: Database Integration (MariaDB)
 
 // 1. Load the shared PDO connection
+require_once __DIR__ . '/../../includes/bootstrap.php';
+
+require_admin();
+
 require_once __DIR__ . '/../../config/database.php';
 
 // 2. Retrieve orders from MariaDB
