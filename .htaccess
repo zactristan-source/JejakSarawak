@@ -1,0 +1,26 @@
+# Disable directory listing
+Options -Indexes
+
+# Force HTTPS on hosting, but allow local XAMPP development
+RewriteEngine On
+RewriteCond %{HTTPS} !=on
+RewriteCond %{HTTP:X-Forwarded-Proto} !https
+RewriteCond %{HTTP_HOST} !^(localhost|127\.0\.0\.1)(:[0-9]+)?$ [NC,OR]
+RewriteCond %{REMOTE_ADDR} !^(127\.0\.0\.1|::1|::ffff:127\.0\.0\.1)$
+RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+
+# Block direct web access to sensitive folders
+RewriteRule ^(config|includes|database|logs|tests|docs|\.git|\.github)(/|$) - [F,L,NC]
+
+# Block sensitive file types
+<FilesMatch "\.(sql|md|sh|log|drawio|env|json|lock|example\.php)$">
+    Require all denied
+</FilesMatch>
+
+# Security Headers
+<IfModule mod_headers.c>
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set X-Frame-Options "SAMEORIGIN"
+    Header always set Referrer-Policy "strict-origin-when-cross-origin"
+    Header always set Permissions-Policy "geolocation=(), microphone=(), camera=()"
+</IfModule>
