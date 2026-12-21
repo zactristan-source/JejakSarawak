@@ -1,311 +1,316 @@
 <?php
+
 declare(strict_types=1);
 
-// JejakSarawak - Member 6
-// Stage 6: Order History & Audit Logs
+/**
+ * JejakSarawak - Customer Order History
+ * Integration: M2, M4, M5 and M6
+ */
 
 require_once __DIR__ . '/../includes/bootstrap.php';
 
 no_cache();
-$admin = require_admin();
+
+$user = require_login();
+
+if ($user['role'] !== 'member') {
+    http_response_code(403);
+    exit('Access denied.');
+}
+
 $pdo = db();
 
-// Retrieve order status changes from the audit log.
-$query = "
+// Retrieve orders belonging to the authenticated member only.
+
+$stmt = $pdo->prepare("
     SELECT
-        a.audit_id,
-        a.entity_id AS order_id,
-        a.admin_id,
-        a.action,
-        a.old_value,
-        a.new_value,
-        a.created_at,
-        u.full_name AS admin_name
-    FROM audit_logs a
-    LEFT JOIN users u
-        ON a.admin_id = u.user_id
-    WHERE a.entity_type = 'order'
-      AND a.action = 'order_status_update'
-    ORDER BY a.created_at DESC, a.audit_id DESC
-";
+        o.order_id,
+        o.order_reference,
+        o.total_amount,
+        o.status,
+        o.created_at,
+        p.status AS payment_status
+    FROM orders o
+    LEFT JOIN payments p
+        ON o.order_id = p.order_id
+    WHERE o.user_id = :user_id
+    ORDER BY o.created_at DESC, o.order_id DESC
+");
 
-$stmt = $pdo->prepare($query);
-$stmt->execute();
+$stmt->execute([
+    'user_id' => $user['user_id']
+]);
 
-$auditRecords = $stmt->fetchAll(PDO::FETCH_ASSOC);
+$orders = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
-// Escape output before displaying it.
-function m6_escape($value): string
-{
-    return htmlspecialchars(
-        (string) $value,
-        ENT_QUOTES,
-        'UTF-8'
+$selectedOrder = null;
+$orderItems = [];
+
+// Retrieve selected order details.
+
+if (isset($_GET['id'])) {
+
+    $orderId = filter_input(
+        INPUT_GET,
+        'id',
+        FILTER_VALIDATE_INT,
+        ['options' => ['min_range' => 1]]
     );
-}
 
-// Format order status for display.
-function formatStatus($status): string
-{
-    if ($status === null || $status === '') {
-        return '-';
+    if (!$orderId) {
+        http_response_code(400);
+        exit('Invalid order ID.');
     }
 
-    return ucwords(str_replace('_', ' ', (string) $status));
+    // Verify that the order belongs to the current member.
+
+    $stmt = $pdo->prepare("
+        SELECT *
+        FROM orders
+        WHERE order_id = :order_id
+          AND user_id = :user_id
+    ");
+
+    $stmt->execute([
+        'order_id' => $orderId,
+        'user_id' => $user['user_id']
+    ]);
+
+    $selectedOrder = $stmt->fetch(PDO::FETCH_ASSOC);
+
+    if (!$selectedOrder) {
+        http_response_code(404);
+        exit('Order not found.');
+    }
+
+    $stmt = $pdo->prepare("
+        SELECT
+            product_name,
+            unit_price,
+            quantity,
+            item_total
+        FROM order_items
+        WHERE order_id = :order_id
+        ORDER BY order_item_id
+    ");
+
+    $stmt->execute([
+        'order_id' => $orderId
+    ]);
+
+    $orderItems = $stmt->fetchAll(PDO::FETCH_ASSOC);
 }
+
+function historyStatus(string $status): string
+{
+    return ucwords(str_replace('_', ' ', $status));
+}
+
+function historyMoney($amount): string
+{
+    return 'RM ' . number_format((float) $amount, 2);
+}
+
+$pageTitle = 'My Orders';
+
+require __DIR__ . '/../includes/header.php';
+
 ?>
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <title>Order History & Audit Logs - JejakSarawak</title>
+<main class="container wide-page">
 
-    <style>
-        * {
-            box-sizing: border-box;
-        }
+    <h1>My Orders</h1>
 
-        body {
-            font-family: Arial, sans-serif;
-            background: #f5f8f6;
-            margin: 0;
-            padding: 40px 25px;
-            color: #333;
-        }
+    <p class="lead">
+        View your purchases and track your order status.
+    </p>
 
-        .container {
-            max-width: 1320px;
-            margin: auto;
-        }
-
-        .header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            gap: 20px;
-            margin-bottom: 35px;
-        }
-
-        h1, h2 {
-            color: #245c46;
-        }
-
-        h1 {
-            margin: 0 0 8px;
-            font-size: 32px;
-        }
-
-        .subtitle {
-            color: #777;
-            margin: 0;
-        }
-
-        .back-btn {
-            background: #245c46;
-            color: white;
-            padding: 12px 18px;
-            text-decoration: none;
-            border-radius: 7px;
-            font-weight: bold;
-        }
-
-        .back-btn:hover {
-            background: #194632;
-        }
-
-        .card {
-            background: white;
-            padding: 25px;
-            border-radius: 12px;
-            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
-            overflow-x: auto;
-        }
-
-        .card-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            gap: 15px;
-            margin-bottom: 20px;
-        }
-
-        h2 {
-            margin: 0;
-            font-size: 23px;
-        }
-
-        .record-count {
-            background: #e5f2e9;
-            color: #245c46;
-            padding: 9px 15px;
-            border-radius: 25px;
-            font-weight: bold;
-            white-space: nowrap;
-        }
-
-        table {
-            width: 100%;
-            min-width: 900px;
-            border-collapse: collapse;
-        }
-
-        th, td {
-            padding: 15px 12px;
-            border-bottom: 1px solid #eee;
-            text-align: left;
-            font-size: 14px;
-        }
-
-        th {
-            background: #edf4ef;
-            color: #245c46;
-        }
-
-        tbody tr:hover {
-            background: #fafcfb;
-        }
-
-        .status {
-            display: inline-block;
-            padding: 6px 10px;
-            border-radius: 20px;
-            background: #e5f2e9;
-            color: #245c46;
-            font-size: 12px;
-            font-weight: bold;
-        }
-
-        .empty {
-            text-align: center;
-            padding: 35px;
-            color: #777;
-        }
-
-        .footer {
-            text-align: center;
-            color: #999;
-            margin-top: 30px;
-            font-size: 13px;
-        }
-
-        @media (max-width: 650px) {
-            body {
-                padding: 20px 12px;
-            }
-
-            .header,
-            .card-header {
-                align-items: flex-start;
-                flex-direction: column;
-            }
-
-            h1 {
-                font-size: 26px;
-            }
-
-            .card {
-                padding: 15px;
-            }
-        }
-    </style>
-</head>
-
-<body>
-
-<div class="container">
-
-    <div class="header">
-        <div>
-            <h1>Order History & Audit Logs</h1>
-            <p class="subtitle">
-                Track order status changes and administrator activities.
-            </p>
-        </div>
-
-        <a href="admin/index.php" class="back-btn">
-            Back to Orders
+    <p>
+        <a href="<?= e(url('/auth/profile.php')) ?>">
+            Back to My Profile
         </a>
-    </div>
+    </p>
 
-    <div class="card">
+    <?php if ($selectedOrder !== null): ?>
 
-        <div class="card-header">
-            <h2>Activity Records</h2>
+        <section class="card">
 
-            <div class="record-count">
-                <?= count($auditRecords) ?> Records Found
+            <h2>Order Details</h2>
+
+            <p>
+                <strong>Order reference:</strong>
+                <?= e($selectedOrder['order_reference']) ?>
+            </p>
+
+            <p>
+                <strong>Status:</strong>
+                <?= e(historyStatus($selectedOrder['status'])) ?>
+            </p>
+
+            <p>
+                <strong>Recipient:</strong>
+                <?= e($selectedOrder['recipient_name']) ?>
+            </p>
+
+            <p>
+                <strong>Delivery address:</strong>
+                <?= e($selectedOrder['delivery_address']) ?>
+            </p>
+
+            <div class="table-wrap">
+
+                <table class="data-table">
+
+                    <thead>
+                        <tr>
+                            <th>Product</th>
+                            <th>Unit Price</th>
+                            <th>Quantity</th>
+                            <th>Total</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        <?php foreach ($orderItems as $item): ?>
+
+                            <tr>
+                                <td>
+                                    <?= e($item['product_name']) ?>
+                                </td>
+
+                                <td>
+                                    <?= e(historyMoney($item['unit_price'])) ?>
+                                </td>
+
+                                <td>
+                                    <?= e((string) $item['quantity']) ?>
+                                </td>
+
+                                <td>
+                                    <?= e(historyMoney($item['item_total'])) ?>
+                                </td>
+                            </tr>
+
+                        <?php endforeach; ?>
+
+                    </tbody>
+
+                </table>
+
             </div>
-        </div>
 
-        <table>
-            <thead>
-                <tr>
-                    <th>Audit ID</th>
-                    <th>Order ID</th>
-                    <th>Admin</th>
-                    <th>Action</th>
-                    <th>Previous Status</th>
-                    <th>New Status</th>
-                    <th>Date & Time</th>
-                </tr>
-            </thead>
+            <p>
+                <strong>Order total:</strong>
+                <?= e(historyMoney($selectedOrder['total_amount'])) ?>
+            </p>
 
-            <tbody>
+            <a class="btn btn-outline"
+               href="<?= e(url('/orders/history.php')) ?>">
+                Close Details
+            </a>
 
-            <?php if (empty($auditRecords)): ?>
+        </section>
 
-                <tr>
-                    <td colspan="7" class="empty">
-                        No audit records found yet.
-                    </td>
-                </tr>
+    <?php endif; ?>
 
-            <?php else: ?>
+    <section class="card">
 
-                <?php foreach ($auditRecords as $record): ?>
+        <h2>Order History</h2>
 
-                    <tr>
-                        <td><?= m6_escape($record['audit_id']) ?></td>
+        <?php if (!$orders): ?>
 
-                        <td><?= m6_escape($record['order_id']) ?></td>
+            <p>You have not placed any orders yet.</p>
 
-                        <td>
-                            <?= m6_escape($record['admin_name'] ?? 'Unknown Admin') ?>
-                        </td>
+            <a class="btn"
+               href="<?= e(url('/index.php')) ?>">
+                Continue Shopping
+            </a>
 
-                        <td>Order Status Update</td>
+        <?php else: ?>
 
-                        <td>
-                            <span class="status">
-                                <?= m6_escape(formatStatus($record['old_value'])) ?>
-                            </span>
-                        </td>
+            <div class="table-wrap">
 
-                        <td>
-                            <span class="status">
-                                <?= m6_escape(formatStatus($record['new_value'])) ?>
-                            </span>
-                        </td>
+                <table class="data-table">
 
-                        <td><?= m6_escape($record['created_at']) ?></td>
-                    </tr>
+                    <thead>
+                        <tr>
+                            <th>Reference</th>
+                            <th>Date</th>
+                            <th>Total</th>
+                            <th>Order Status</th>
+                            <th>Payment Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
 
-                <?php endforeach; ?>
+                    <tbody>
 
-            <?php endif; ?>
+                        <?php foreach ($orders as $order): ?>
 
-            </tbody>
-        </table>
+                            <tr>
 
-    </div>
+                                <td>
+                                    <?= e($order['order_reference']) ?>
+                                </td>
 
-    <div class="footer">
-        JejakSarawak Order Management System | Member 6
-    </div>
+                                <td>
+                                    <?= e($order['created_at']) ?>
+                                </td>
 
-</div>
+                                <td>
+                                    <?= e(historyMoney($order['total_amount'])) ?>
+                                </td>
 
-</body>
-</html>
+                                <td>
+                                    <?= e(historyStatus($order['status'])) ?>
+                                </td>
+
+                                <td>
+                                    <?= e(historyStatus(
+                                        $order['payment_status']
+                                        ?? 'pending'
+                                    )) ?>
+                                </td>
+
+                                <td>
+
+                                    <a href="<?= e(url(
+                                        '/orders/history.php?id='
+                                        . $order['order_id']
+                                    )) ?>">
+                                        View Details
+                                    </a>
+
+                                    <?php if (
+                                        $order['payment_status'] === 'success'
+                                    ): ?>
+
+                                        <a href="<?= e(url(
+                                            '/checkout/receipt.php?order_id='
+                                            . $order['order_id']
+                                        )) ?>">
+                                            View Receipt
+                                        </a>
+
+                                    <?php endif; ?>
+
+                                </td>
+
+                            </tr>
+
+                        <?php endforeach; ?>
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        <?php endif; ?>
+
+    </section>
+
+</main>
+
+<?php require __DIR__ . '/../includes/footer.php'; ?>

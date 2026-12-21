@@ -128,6 +128,24 @@ $whereSql = $where
 // 5. Dashboard summary
 // --------------------------------------------------
 
+$salesAmountSql = "o.total_amount";
+$salesAmountParams = [];
+
+if ($categoryId) {
+    $salesAmountSql = "
+        (
+            SELECT COALESCE(SUM(si.item_total), 0)
+            FROM order_items si
+            INNER JOIN products sp
+                ON si.product_id = sp.product_id
+            WHERE si.order_id = o.order_id
+              AND sp.category_id = :sales_category_id
+        )
+    ";
+
+    $salesAmountParams['sales_category_id'] = $categoryId;
+}
+
 $summarySql = "
     SELECT
         COUNT(*) AS total_transactions,
@@ -135,7 +153,7 @@ $summarySql = "
             SUM(
                 CASE
                     WHEN o.status = 'completed'
-                    THEN o.total_amount
+                    THEN $salesAmountSql
                     ELSE 0
                 END
             ), 0
@@ -145,7 +163,11 @@ $summarySql = "
 ";
 
 $summaryStmt = $pdo->prepare($summarySql);
-$summaryStmt->execute($params);
+
+$summaryStmt->execute(
+    array_merge($params, $salesAmountParams)
+);
+
 $summary = $summaryStmt->fetch();
 
 $totalSales = $summary['total_sales'] ?? 0;
@@ -190,31 +212,31 @@ $lowStockProducts = $lowStockStmt->fetchColumn();
 // 9. Sales by category
 // --------------------------------------------------
 
-$categoryConditions = [
-    "o.status = 'completed'"
-];
+$categoryConditions = array_merge(
+    ["o.status = 'completed'"],
+    $where
+);
 
-$categoryParams = [];
-
-if ($startDate !== '') {
-    $categoryConditions[] = "o.created_at >= :start_date";
-    $categoryParams['start_date'] = $startDate . ' 00:00:00';
-}
-
-if ($endDate !== '') {
-    $categoryConditions[] = "o.created_at <= :end_date";
-    $categoryParams['end_date'] = $endDate . ' 23:59:59';
-}
+$categoryParams = $params;
+$categoryWhereSql = '';
 
 if ($categoryId) {
-    $categoryConditions[] = "c.category_id = :category_id";
-    $categoryParams['category_id'] = $categoryId;
+    $categoryWhereSql = "WHERE c.category_id = :chart_category_id";
+    $categoryParams['chart_category_id'] = $categoryId;
 }
 
 $categorySalesSql = "
     SELECT
         c.category_name,
-        COALESCE(SUM(oi.item_total), 0) AS category_sales
+        COALESCE(
+            SUM(
+                CASE
+                    WHEN o.order_id IS NOT NULL
+                    THEN oi.item_total
+                    ELSE 0
+                END
+            ), 0
+        ) AS category_sales
     FROM categories c
     LEFT JOIN products p
         ON c.category_id = p.category_id
@@ -223,6 +245,7 @@ $categorySalesSql = "
     LEFT JOIN orders o
         ON oi.order_id = o.order_id
         AND " . implode(' AND ', $categoryConditions) . "
+    $categoryWhereSql
     GROUP BY c.category_id, c.category_name
     ORDER BY category_sales DESC
 ";
@@ -244,41 +267,20 @@ foreach ($categorySales as $category) {
 // 10. Sales over time
 // --------------------------------------------------
 
-$salesTimeConditions = [
-    "o.status = 'completed'"
-];
+$salesTimeConditions = array_merge(
+    ["o.status = 'completed'"],
+    $where
+);
 
-$salesTimeParams = [];
-
-if ($startDate !== '') {
-    $salesTimeConditions[] = "o.created_at >= :start_date";
-    $salesTimeParams['start_date'] = $startDate . ' 00:00:00';
-}
-
-if ($endDate !== '') {
-    $salesTimeConditions[] = "o.created_at <= :end_date";
-    $salesTimeParams['end_date'] = $endDate . ' 23:59:59';
-}
-
-if ($categoryId) {
-    $salesTimeConditions[] = "
-        EXISTS (
-            SELECT 1
-            FROM order_items oi
-            INNER JOIN products p
-                ON oi.product_id = p.product_id
-            WHERE oi.order_id = o.order_id
-            AND p.category_id = :category_id
-        )
-    ";
-
-    $salesTimeParams['category_id'] = $categoryId;
-}
+$salesTimeParams = array_merge(
+    $params,
+    $salesAmountParams
+);
 
 $salesTimeSql = "
     SELECT
         DATE(o.created_at) AS sales_date,
-        SUM(o.total_amount) AS daily_sales
+        COALESCE(SUM($salesAmountSql), 0) AS daily_sales
     FROM orders o
     WHERE " . implode(' AND ', $salesTimeConditions) . "
     GROUP BY DATE(o.created_at)

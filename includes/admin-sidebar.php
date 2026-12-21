@@ -24,11 +24,16 @@ $adminNavigation = [
         'label' => 'Members',
         'path' => 'admin/members.php'
     ],
-    [
-        'key' => 'orders',
-        'label' => 'Orders',
-        'path' => 'orders/admin/index.php'
-    ]
+   [
+    'key' => 'orders',
+    'label' => 'Orders',
+    'path' => 'orders/admin/index.php'
+],
+[
+    'key' => 'order-history',
+    'label' => 'Order Audit History',
+    'path' => 'orders/admin/audit-history.php'
+]
 ];
 ?>
 
