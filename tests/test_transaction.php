@@ -1,75 +1,81 @@
-
 <?php
+declare(strict_types=1);
 
 if (PHP_SAPI !== 'cli') {
     http_response_code(404);
     exit('Not found');
 }
 
-require_once __DIR__ . '/../config/database.php';
+$pdo = null;
 
 try {
+    require __DIR__ . '/../config/database.php';
 
-    // Retrieve the current stock
-    $stmt = $pdo->query("
-        SELECT stock_quantity
-        FROM products
-        WHERE product_id = 1
-    ");
-
-    $originalStock = $stmt->fetchColumn();
-
-    if ($originalStock === false) {
-        throw new RuntimeException('Test product not found.');
-    }
-
-    // Start transaction
     $pdo->beginTransaction();
 
-    // Temporarily reduce stock
+    $stmt = $pdo->query("
+        SELECT product_id, stock_quantity
+        FROM products
+        WHERE stock_quantity > 0
+        ORDER BY product_id ASC
+        LIMIT 1
+        FOR UPDATE
+    ");
+
+    $product = $stmt->fetch(PDO::FETCH_ASSOC);
+
+    if (!$product) {
+        throw new RuntimeException('No product with positive stock.');
+    }
+
+    $productId = (int) $product['product_id'];
+    $originalStock = (int) $product['stock_quantity'];
+
     $update = $pdo->prepare("
         UPDATE products
         SET stock_quantity = stock_quantity - 1
-        WHERE product_id = 1
-          AND stock_quantity > 0
+        WHERE product_id = :id AND stock_quantity > 0
     ");
 
-    $update->execute();
+    $update->execute(['id' => $productId]);
 
-    // Deliberately roll back
-    $pdo->rollBack();
-
-    // Check stock again
-    $check = $pdo->query("
-        SELECT stock_quantity
-        FROM products
-        WHERE product_id = 1
-    ");
-
-    $finalStock = $check->fetchColumn();
-
-    if ((int)$originalStock === (int)$finalStock) {
-
-        echo "PASS: Transaction rollback successful.";
-
-    } else {
-
-        echo "FAIL: Stock quantity changed unexpectedly.";
-
+    if ($update->rowCount() !== 1) {
+        throw new RuntimeException('Stock update failed.');
     }
 
-} catch (Throwable $e) {
+    $check = $pdo->prepare("
+        SELECT stock_quantity FROM products WHERE product_id = :id
+    ");
 
-    if ($pdo->inTransaction()) {
+    $check->execute(['id' => $productId]);
+    $during = (int) $check->fetchColumn();
+
+    if ($during !== $originalStock - 1) {
+        throw new RuntimeException('Stock did not decrease correctly.');
+    }
+
+    $pdo->rollBack();
+
+    $check->execute(['id' => $productId]);
+    $after = (int) $check->fetchColumn();
+
+    if ($after !== $originalStock) {
+        throw new RuntimeException('Rollback failed.');
+    }
+
+    echo "PASS: Transaction rollback successful.\n";
+    echo "Product ID: $productId\n";
+    echo "Original stock: $originalStock\n";
+    echo "During transaction: $during\n";
+    echo "After rollback: $after\n";
+
+    exit(0);
+
+} catch (Throwable $e) {
+    if ($pdo instanceof PDO && $pdo->inTransaction()) {
         $pdo->rollBack();
     }
 
-    error_log($e->getMessage());
-
-    http_response_code(500);
-
-    echo "Transaction test failed.";
-
+    fwrite(STDERR, "FAIL: " . $e->getMessage() . PHP_EOL);
+    exit(1);
 }
-
-?>

@@ -1,0 +1,491 @@
+/* JejakSarawak - Shared Admin Stylesheet */
+/* Owner: Member 5 */
+/* Coordinate shared design changes with Member 1 */
+
+/* ==============================
+   1. Theme Variables
+   ============================== */
+
+.admin-body {
+    --admin-primary: #315c46;
+    --admin-primary-hover: #244735;
+    --admin-sidebar: #203e35;
+    --admin-background: #f4f6f3;
+    --admin-surface: #ffffff;
+    --admin-text: #25332c;
+    --admin-muted: #69766e;
+    --admin-border: #dfe5df;
+    --admin-danger: #b42318;
+    --admin-success: #267345;
+    --admin-radius: 8px;
+    --admin-sidebar-width: 240px;
+    --admin-font: Arial, Helvetica, sans-serif;
+}
+
+/* ==============================
+   2. Base Layout
+   ============================== */
+
+.admin-body,
+.admin-body * {
+    box-sizing: border-box;
+}
+
+.admin-body {
+    margin: 0;
+    min-height: 100vh;
+    font-family: var(--admin-font);
+    color: var(--admin-text);
+    background: var(--admin-background);
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+.admin-body a {
+    text-decoration: none;
+    color: inherit;
+}
+
+.admin-body button,
+.admin-body input,
+.admin-body select,
+.admin-body textarea {
+    font: inherit;
+}
+
+.admin-shell {
+    display: grid;
+    grid-template-columns: var(--admin-sidebar-width)
+                           minmax(0, 1fr);
+    min-height: 100vh;
+}
+
+.admin-workspace {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 100vh;
+}
+
+/* ==============================
+   3. Sidebar
+   ============================== */
+
+.admin-sidebar {
+    background: var(--admin-sidebar);
+    color: #ffffff;
+    padding: 28px 18px;
+}
+
+.admin-brand {
+    display: block;
+    padding: 0 12px 24px;
+    font-size: 21px;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+}
+
+.admin-nav {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.admin-nav a {
+    display: block;
+    padding: 11px 14px;
+    border-radius: var(--admin-radius);
+    color: #e0e9e3;
+    transition: background-color 0.15s;
+}
+
+.admin-nav a:hover {
+    background: rgba(255, 255, 255, 0.10);
+}
+
+.admin-nav a.active {
+    background: var(--admin-primary);
+    color: #ffffff;
+    font-weight: 600;
+}
+
+.admin-nav .admin-nav-disabled {
+    display: block;
+    padding: 11px 14px;
+    color: #a9beb2;
+}
+
+/* ==============================
+   4. Header and Footer
+   ============================== */
+
+.admin-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    min-height: 72px;
+    padding: 16px 32px;
+    background: var(--admin-surface);
+    border-bottom: 1px solid var(--admin-border);
+}
+
+.admin-topbar-title {
+    font-size: 16px;
+    font-weight: 600;
+}
+
+.admin-account {
+    color: var(--admin-muted);
+    font-size: 13px;
+}
+
+.admin-main {
+    flex: 1;
+    width: 100%;
+    max-width: 1440px;
+    margin: 0 auto;
+    padding: 32px;
+}
+
+.admin-footer {
+    padding: 20px 32px;
+    border-top: 1px solid var(--admin-border);
+    color: var(--admin-muted);
+    font-size: 13px;
+    text-align: center;
+}
+
+/* ==============================
+   5. Page Headers
+   ============================== */
+
+.admin-page-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin-bottom: 24px;
+}
+
+.admin-page-title {
+    margin: 0;
+    font-size: 28px;
+    font-weight: 700;
+    line-height: 1.3;
+}
+
+/* ==============================
+   6. Content Panels
+   ============================== */
+
+.admin-panel {
+    min-width: 0;
+    padding: 24px;
+    background: var(--admin-surface);
+    border: 1px solid var(--admin-border);
+    border-radius: var(--admin-radius);
+}
+
+.admin-toolbar {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 20px;
+}
+
+/* ==============================
+   7. Buttons
+   ============================== */
+
+.admin-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 10px 16px;
+    border: 1px solid transparent;
+    border-radius: var(--admin-radius);
+    font-weight: 600;
+    font-size: 14px;
+    cursor: pointer;
+    line-height: 1.4;
+    transition: background-color 0.15s;
+}
+
+.admin-body .admin-btn-primary {
+    background: var(--admin-primary);
+    color: #ffffff;
+}
+
+.admin-btn-primary:hover {
+    background: var(--admin-primary-hover);
+}
+
+.admin-body .admin-btn-secondary {
+    background: var(--admin-surface);
+    color: var(--admin-text);
+    border-color: var(--admin-border);
+}
+
+.admin-btn-secondary:hover {
+    background: var(--admin-background);
+}
+
+.admin-body .admin-btn-danger {
+    background: var(--admin-danger);
+    color: #ffffff;
+}
+
+.admin-btn-danger:hover {
+    background: #901c13;
+}
+
+.admin-btn-small {
+    padding: 6px 12px;
+    font-size: 12px;
+}
+
+.admin-btn:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+.admin-body :focus-visible {
+    outline: 3px solid var(--admin-primary);
+    outline-offset: 3px;
+}
+
+/* ==============================
+   8. Tables
+   ============================== */
+
+.admin-table-responsive {
+    width: 100%;
+    overflow-x: auto;
+}
+
+.admin-table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+}
+
+.admin-table th,
+.admin-table td {
+    padding: 14px 12px;
+    border-bottom: 1px solid var(--admin-border);
+    vertical-align: middle;
+}
+
+.admin-table th {
+    background: var(--admin-background);
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.admin-table tbody tr:hover {
+    background: #f8faf8;
+}
+
+.admin-table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.admin-table-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.admin-product-image {
+    width: 64px;
+    height: 64px;
+    object-fit: cover;
+    border: 1px solid var(--admin-border);
+    border-radius: var(--admin-radius);
+}
+
+/* ==============================
+   9. Forms
+   ============================== */
+
+.admin-form {
+    max-width: 760px;
+}
+
+.admin-form-group {
+    margin-bottom: 20px;
+}
+
+.admin-form-group label {
+    display: block;
+    margin-bottom: 6px;
+    font-weight: 600;
+}
+
+.admin-input {
+    display: block;
+    width: 100%;
+    min-height: 42px;
+    padding: 10px 12px;
+    border: 1px solid var(--admin-border);
+    border-radius: var(--admin-radius);
+    background: var(--admin-surface);
+    color: var(--admin-text);
+}
+
+.admin-input:focus {
+    border-color: var(--admin-primary);
+}
+
+.admin-textarea {
+    min-height: 120px;
+    resize: vertical;
+}
+
+.admin-form-help {
+    display: block;
+    margin-top: 5px;
+    font-size: 12px;
+    color: var(--admin-muted);
+}
+
+.admin-form-error {
+    display: block;
+    margin-top: 5px;
+    color: var(--admin-danger);
+    font-size: 13px;
+}
+
+.admin-form-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 24px;
+}
+
+/* ==============================
+   10. Status and Feedback
+   ============================== */
+
+.admin-status {
+    display: inline-block;
+    padding: 4px 10px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.admin-status-active {
+    background: #e5f3e9;
+    color: var(--admin-success);
+}
+
+.admin-status-inactive {
+    background: #f1f1f1;
+    color: var(--admin-muted);
+}
+
+.admin-status-warning {
+    background: #fff2d5;
+    color: #8a5900;
+}
+
+.admin-alert {
+    padding: 12px 16px;
+    margin-bottom: 20px;
+    border: 1px solid var(--admin-border);
+    border-radius: var(--admin-radius);
+}
+
+.admin-alert-success {
+    background: #e5f3e9;
+    color: var(--admin-success);
+    border-color: #b8dbc3;
+}
+
+.admin-alert-error {
+    background: #fce8e6;
+    color: var(--admin-danger);
+    border-color: #efb8b3;
+}
+
+.admin-empty-state {
+    padding: 32px;
+    text-align: center;
+    color: var(--admin-muted);
+}
+
+/* ==============================
+   11. Responsive Layout
+   ============================== */
+
+@media (max-width: 1024px) {
+    .admin-body {
+        --admin-sidebar-width: 200px;
+    }
+
+    .admin-main {
+        padding: 24px;
+    }
+
+    .admin-topbar {
+        padding: 16px 24px;
+    }
+}
+
+@media (max-width: 768px) {
+    .admin-shell {
+        grid-template-columns: 1fr;
+    }
+
+    .admin-sidebar {
+        padding: 16px;
+    }
+
+    .admin-brand {
+        padding: 0 6px 12px;
+    }
+
+    .admin-nav {
+        flex-direction: row;
+        flex-wrap: wrap;
+        gap: 4px;
+    }
+
+    .admin-nav a,
+    .admin-nav .admin-nav-disabled {
+        padding: 8px 10px;
+        font-size: 13px;
+    }
+
+    .admin-topbar {
+        padding: 14px 16px;
+    }
+
+    .admin-main {
+        padding: 20px 16px;
+    }
+
+    .admin-panel {
+        padding: 16px;
+    }
+
+    .admin-page-title {
+        font-size: 24px;
+    }
+
+    .admin-table th,
+    .admin-table td {
+        padding: 10px;
+    }
+
+    .admin-footer {
+        padding: 16px;
+    }
+}

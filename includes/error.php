@@ -1,4 +1,3 @@
-
 <?php
 
 // Enable error logging
@@ -30,4 +29,3 @@ set_exception_handler(
     }
 );
 
-?>

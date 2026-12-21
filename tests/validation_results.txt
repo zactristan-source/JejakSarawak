@@ -1,0 +1,54 @@
+PASS  name 2 chars rejected
+PASS  name 3 chars accepted
+PASS  name 100 accepted
+PASS  name 101 rejected
+PASS  name with ' - . @ /
+PASS  name with digit rejected
+PASS  name with <script> rejected
+PASS  name only punctuation rejected
+PASS  name with tab rejected
+PASS  email valid
+PASS  email no @ rejected
+PASS  email 100 chars accepted
+PASS  email 101 chars rejected
+PASS  email lowercased
+PASS  phone 0128765432
+PASS  phone +60128765432
+PASS  phone 01 + 9 digits
+PASS  phone 01 + 7 digits rejected
+PASS  phone 01 + 10 digits rejected
+PASS  phone landline rejected
+PASS  phone letters rejected
+PASS  phone +60 normalised to 0
+PASS  address 9 rejected
+PASS  address 10 accepted
+PASS  address 200 accepted
+PASS  address 201 rejected
+PASS  postcode 4 digits rejected
+PASS  postcode 5 digits accepted
+PASS  postcode 6 digits rejected
+PASS  postcode letters rejected
+PASS  city empty rejected
+PASS  state in list accepted
+PASS  state not in list rejected
+PASS  state empty rejected
+PASS  password 9 chars rejected
+PASS  password 10 valid accepted
+PASS  password 64 valid accepted
+PASS  password 65 rejected
+PASS  password no uppercase
+PASS  password no lowercase
+PASS  password no digit
+PASS  password no special
+PASS  password example from brief
+PASS  confirm mismatch rejected
+PASS  confirm match accepted
+PASS  array inputs (name[]=) rejected, no crash
+PASS  fully valid registration has no errors
+PASS  next: external URL blocked
+PASS  next: //evil blocked
+PASS  next: other path blocked
+PASS  next: backslash blocked
+PASS  next: local path allowed
+
+52 passed, 0 failed
