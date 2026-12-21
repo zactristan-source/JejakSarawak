@@ -1,7 +1,7 @@
 <?php
 
 declare(strict_types=1);
-
+require_once __DIR__ . '/payment-methods.php';
 require_once __DIR__ . '/totals.php';
 
 /**
@@ -206,7 +206,8 @@ function createCheckoutOrder(
 function recordCheckoutPayment(
     PDO $pdo,
     int $orderId,
-    string $scenario
+    string $scenario,
+    string $paymentMethod = 'dummy'
 ): array {
     if (!$pdo->inTransaction()) {
         throw new LogicException(
@@ -220,7 +221,18 @@ function recordCheckoutPayment(
             'Invalid payment scenario.'
         );
     }
-
+// Validate the selected simulated payment method.
+if (
+    $paymentMethod !== 'dummy' &&
+    !array_key_exists(
+        $paymentMethod,
+        checkoutPaymentMethods()
+    )
+) {
+    throw new InvalidArgumentException(
+        'Invalid payment method.'
+    );
+}
     // 2. Determine payment and order statuses.
     $paymentStatus = $scenario === 'success'
         ? 'success'
@@ -245,21 +257,22 @@ function recordCheckoutPayment(
             status
         )
         SELECT
-            order_id,
-            :payment_reference,
-            'dummy',
-            total_amount,
-            :payment_status
+             order_id,
+             :payment_reference,
+             :payment_method,
+             total_amount,
+             :payment_status
         FROM orders
         WHERE order_id = :order_id
           AND status = 'pending_payment'
     ");
 
-    $stmt->execute([
-        'payment_reference' => $paymentReference,
-        'payment_status' => $paymentStatus,
-        'order_id' => $orderId
-    ]);
+   $stmt->execute([
+    'payment_reference' => $paymentReference,
+    'payment_method' => $paymentMethod,
+    'payment_status' => $paymentStatus,
+    'order_id' => $orderId
+]);
 
     if ($stmt->rowCount() !== 1) {
         throw new RuntimeException(
@@ -381,7 +394,8 @@ function executeCheckout(
     PDO $pdo,
     int $userId,
     array $delivery,
-    string $scenario
+    string $scenario,
+    string $paymentMethod = 'dummy'
 ): array {
 
     if ($pdo->inTransaction()) {
@@ -444,7 +458,8 @@ function executeCheckout(
         $payment = recordCheckoutPayment(
             $pdo,
             $order['order_id'],
-            $scenario
+            $scenario,
+            $paymentMethod
         );
 
         // 8. Deduct stock only for successful payments.

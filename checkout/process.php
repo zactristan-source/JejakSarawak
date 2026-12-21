@@ -89,7 +89,21 @@ try {
             'message' => 'Invalid payment scenario.'
         ]);
     }
+    // Validate the selected payment method.
+$paymentMethod = $_POST['payment_method'] ?? null;
 
+if (
+    !is_string($paymentMethod) ||
+    !array_key_exists(
+        $paymentMethod,
+        checkoutPaymentMethods()
+    )
+) {
+    checkoutJson(422, [
+        'success' => false,
+        'message' => 'Please select a valid payment method.'
+    ]);
+}
     // 6. Normalize validated delivery information.
     $delivery = [
         'fullName' => trim($_POST['fullName']),
@@ -115,7 +129,8 @@ try {
         $pdo,
         $userId,
         $delivery,
-        $scenario
+        $scenario,
+        $paymentMethod
     );
 
     // 10. Return a failed payment result.

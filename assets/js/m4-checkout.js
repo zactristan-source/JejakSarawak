@@ -1,4 +1,4 @@
-
+(() => {
 const form = document.querySelector('#checkout-form');
 const message = document.querySelector('#checkout-message');
 
@@ -264,3 +264,4 @@ form.addEventListener('submit', async event => {
         }
     }
 });
+})();

@@ -5,6 +5,7 @@ declare(strict_types=1);
 use PHPMailer\PHPMailer\PHPMailer;
 
 require_once __DIR__ . '/receipt-data.php';
+require_once __DIR__ . '/payment-methods.php';
 
 /**
  * Send a purchase confirmation after successful checkout.
@@ -144,8 +145,12 @@ function sendPurchaseConfirmation(
         "Total: RM " .
             $order['total_amount'] . "\n" .
 
-        "Payment status: Successful\n\n" .
+        "Payment method: " .
+            checkoutPaymentMethodLabel(
+                $order['payment_method']
+             ) . "\n" .
 
+                "Payment status: Successful\n\n" .
         "Thank you for supporting Sarawak crafts.\n\n" .
 
         "JejakSarawak Team\n\n" .

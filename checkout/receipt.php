@@ -3,7 +3,9 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../includes/bootstrap.php';
+require_once __DIR__ . '/../products/catalogue.php';
 require_once __DIR__ . '/receipt-data.php';
+require_once __DIR__ . '/payment-methods.php';
 
 // Protect the receipt page.
 $member = require_login();
@@ -55,39 +57,18 @@ function receiptEscape(string $value): string
     );
 }
 
+$pageTitle = 'Purchase Receipt | JejakSarawak';
+$activePage = 'receipt';
+
+require __DIR__ . '/../includes/store-header.php';
 ?>
-<!doctype html>
-<html lang="en">
 
-<head>
+<link rel="stylesheet"
+      href="<?= e(app_url('assets/css/m4-storefront.css')) ?>">
 
-    <meta charset="utf-8">
+<main id="main-content" class="container checkout-page receipt-page">
 
-    <meta name="viewport"
-          content="width=device-width, initial-scale=1">
-
-    <title>Purchase Receipt | JejakSarawak</title>
-
-    <link rel="stylesheet"
-          href="../assets/css/m4-checkout.css">
-
-</head>
-
-<body>
-
-<header class="site-header">
-
-    <a class="brand" href="../index.php">
-        JejakSarawak
-    </a>
-
-    <span>Purchase Receipt</span>
-
-</header>
-
-<main class="container">
-
-    <p class="eyebrow">ORDER CONFIRMED</p>
+    <p class="eyebrow">PAYMENT SUCCESSFUL</p>
 
     <h1>Thank you for your purchase!</h1>
 
@@ -227,7 +208,11 @@ function receiptEscape(string $value): string
         </p>
 
         <p>
-            <strong>Payment method:</strong> Dummy Payment
+            <strong>Payment method:</strong>
+
+            <?= receiptEscape(
+                 checkoutPaymentMethodLabel($order['payment_method'])
+            ) ?>
         </p>
 
         <p>
@@ -247,19 +232,28 @@ function receiptEscape(string $value): string
             Press Ctrl + P to print or save as PDF.
         </p>
 
-        <p>
-            <a href="../auth/profile.php">
-                Back to my profile
-            </a>
-        </p>
+        <div class="receipt-actions">
+
+    <button type="button"
+            class="button button-primary"
+            onclick="window.print()">
+        Print receipt
+    </button>
+
+    <a class="button button-outline"
+       href="<?= e(app_url('products/index.php')) ?>">
+        Continue shopping
+    </a>
+
+    <a class="text-link"
+       href="<?= e(app_url('auth/profile.php')) ?>">
+        My account
+    </a>
+
+</div>
 
     </section>
 
 </main>
 
-<footer>
-    JejakSarawak &middot; Sarawak crafts
-</footer>
-
-</body>
-</html>
+<?php require __DIR__ . '/../includes/store-footer.php'; ?>

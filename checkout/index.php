@@ -3,9 +3,12 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../includes/bootstrap.php';
+require_once __DIR__ . '/../products/catalogue.php';
 require_once __DIR__ . '/customer.php';
 require_once __DIR__ . '/totals.php';
+require_once __DIR__ . '/payment-methods.php';
 
+no_cache();
 // Require an authenticated member.
 $member = require_login();
 
@@ -41,10 +44,10 @@ if ($canCheckout) {
 }
 
 // Escape values before displaying them in HTML.
-function checkoutEscape(string $value): string
+function checkoutEscape(?string $value): string
 {
     return htmlspecialchars(
-        $value,
+        (string) $value,
         ENT_QUOTES | ENT_SUBSTITUTE,
         'UTF-8'
     );
@@ -58,36 +61,24 @@ $states = [
     'Putrajaya', 'Labuan'
 ];
 
+$pageTitle = 'Checkout | JejakSarawak';
+$activePage = 'checkout';
+
+require __DIR__ . '/../includes/store-header.php';
 ?>
-<!doctype html>
-<html lang="en">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport"
-          content="width=device-width, initial-scale=1">
 
-    <title>Checkout | JejakSarawak</title>
+<link rel="stylesheet"
+      href="<?= e(app_url('assets/css/m4-storefront.css')) ?>">
 
-    <link rel="stylesheet"
-          href="../assets/css/m4-checkout.css">
+<script src="<?= e(app_url('assets/js/m4-checkout.js?v=8')) ?>"
+        defer></script>
 
-    <script src="../assets/js/m4-checkout.js?v=7"
-            defer></script>
-</head>
+<main id="main-content" class="container checkout-page">
 
-<body>
-
-<header class="site-header">
-    <a class="brand" href="../index.php">
-        JejakSarawak
+    <a class="text-link"
+       href="<?= e(app_url('cart/index.php')) ?>">
+        &larr; Back to shopping cart
     </a>
-
-    <span>
-        Welcome, <?= checkoutEscape($customer['full_name']) ?>
-    </span>
-</header>
-
-<main class="container">
 
     <p class="eyebrow">SECURE CHECKOUT</p>
 
@@ -185,36 +176,80 @@ $states = [
 
             </select>
 
-            <h2>Dummy payment</h2>
+<h2>Payment method</h2>
 
-            <p class="small">
-                This is a simulated payment.
-                No real money will be charged.
-            </p>
+<p class="small">
+    All payment methods are simulated.
+    No real money will be charged.
+</p>
 
-            <div class="payment-options">
+<fieldset class="payment-options">
 
-                <label>
-                    <input type="radio"
-                           name="scenario"
-                           value="success"
-                           checked>
+    <legend class="visually-hidden">
+        Choose a payment method
+    </legend>
 
-                    Simulate success
-                </label>
+    <?php foreach (checkoutPaymentMethods() as $method => $label): ?>
 
-                <label>
-                    <input type="radio"
-                           name="scenario"
-                           value="failure">
+        <label class="payment-option">
 
-                    Simulate failure
-                </label>
+            <input type="radio"
+                   name="payment_method"
+                   value="<?= e($method) ?>"
+                   <?= $method === 'dummy_card' ? 'checked' : '' ?>
+                   required>
 
-            </div>
+            <span>
+                <strong><?= e($label) ?></strong>
+            </span>
 
+        </label>
+
+    <?php endforeach; ?>
+
+</fieldset>
+
+<details class="payment-demo-settings">
+
+    <summary>Payment simulation settings</summary>
+
+    <fieldset class="payment-options">
+
+        <legend>Simulation outcome</legend>
+
+        <label class="payment-option">
+
+            <input type="radio"
+                   name="scenario"
+                   value="success"
+                   checked>
+
+            <span>
+                <strong>Simulate success</strong>
+                <small>Complete the purchase.</small>
+            </span>
+
+        </label>
+
+        <label class="payment-option">
+
+            <input type="radio"
+                   name="scenario"
+                   value="failure">
+
+            <span>
+                <strong>Simulate failure</strong>
+                <small>Keep the cart and stock unchanged.</small>
+            </span>
+
+        </label>
+
+    </fieldset>
+
+</details>
             <button type="submit"
                     id="place-order"
+                    class="button button-primary"
                     <?= !$canCheckout ? 'disabled' : '' ?>>
 
                 Place order
@@ -316,9 +351,4 @@ $states = [
 
 </main>
 
-<footer>
-    JejakSarawak &middot; Sarawak crafts
-</footer>
-
-</body>
-</html>
+<?php require __DIR__ . '/../includes/store-footer.php'; ?>
