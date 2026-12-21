@@ -1,15 +1,18 @@
-
 <?php
 // JejakSarawak - Member 6
 // Sales Analytics Dashboard
 
-require_once __DIR__ . '/../../config/database.php';
+require_once __DIR__ . '/../../includes/bootstrap.php';
+
+no_cache();
+$admin = require_admin();
+$pdo = db();
 
 // --------------------------------------------------
 // 1. Helper functions
 // --------------------------------------------------
 
-function e($value)
+function m6_escape($value)
 {
     return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
 }
@@ -328,16 +331,14 @@ $totalStatusOrders = array_sum(
 
 ?>
 
-<!DOCTYPE html>
-<html lang="en">
+<?php
+$adminBaseUrl = url('/');
+$adminPageTitle = 'Sales Analytics';
+$adminActivePage = 'dashboard';
+$adminDisplayName = $admin['full_name'];
 
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+$adminInlineCss = <<<'M6_STYLES'
 
-<title>Sales Analytics - JejakSarawak</title>
-
-<style>
 
 * {
     box-sizing: border-box;
@@ -539,10 +540,11 @@ footer {
 
 }
 
-</style>
-</head>
 
-<body>
+M6_STYLES;
+
+require __DIR__ . '/../../includes/admin-header.php';
+?>
 
 <div class="container">
 
@@ -578,7 +580,7 @@ footer {
                 <input
                     type="date"
                     name="start_date"
-                    value="<?= e($startDate) ?>"
+                    value="<?= m6_escape($startDate) ?>"
                 >
             </div>
 
@@ -588,7 +590,7 @@ footer {
                 <input
                     type="date"
                     name="end_date"
-                    value="<?= e($endDate) ?>"
+                    value="<?= m6_escape($endDate) ?>"
                 >
             </div>
 
@@ -605,7 +607,7 @@ footer {
                             value="<?= (int) $category['category_id'] ?>"
                             <?= (int) $categoryId === (int) $category['category_id'] ? 'selected' : '' ?>
                         >
-                            <?= e($category['category_name']) ?>
+                            <?= m6_escape($category['category_name']) ?>
                         </option>
 
                     <?php endforeach; ?>
@@ -623,10 +625,10 @@ footer {
                     <?php foreach ($allowedStatuses as $status): ?>
 
                         <option
-                            value="<?= e($status) ?>"
+                            value="<?= m6_escape($status) ?>"
                             <?= $orderStatus === $status ? 'selected' : '' ?>
                         >
-                            <?= e($statusLabels[$status] ?? $status) ?>
+                            <?= m6_escape($statusLabels[$status] ?? $status) ?>
                         </option>
 
                     <?php endforeach; ?>
@@ -708,7 +710,7 @@ footer {
                         <div class="chart-heading">
 
                             <span>
-                                <?= e($category['category_name']) ?>
+                                <?= m6_escape($category['category_name']) ?>
                             </span>
 
                             <strong>
@@ -761,7 +763,7 @@ footer {
                         <div class="chart-heading">
 
                             <span>
-                                <?= e($day['sales_date']) ?>
+                                <?= m6_escape($day['sales_date']) ?>
                             </span>
 
                             <strong>
@@ -821,7 +823,7 @@ footer {
                     <div class="chart-heading">
 
                         <span>
-                            <?= e($statusLabels[$status] ?? $status) ?>
+                            <?= m6_escape($statusLabels[$status] ?? $status) ?>
                         </span>
 
                         <strong>
@@ -853,6 +855,4 @@ footer {
 
 </div>
 
-</body>
-</html>
-```
+<?php require __DIR__ . '/../../includes/admin-footer.php'; ?>

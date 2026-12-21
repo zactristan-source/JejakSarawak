@@ -1,14 +1,13 @@
 <?php
 /**
- * JejakSarawak - Shared Admin Sidebar
- * Owner: Member 5
+ * JejakSarawak - Shared Administrator Sidebar
  */
 
 $adminNavigation = [
     [
         'key' => 'dashboard',
-        'label' => 'Dashboard',
-        'path' => null
+        'label' => 'Dashboard / Sales Reports',
+        'path' => 'orders/admin/analytics.php'
     ],
     [
         'key' => 'products',
@@ -23,26 +22,19 @@ $adminNavigation = [
     [
         'key' => 'members',
         'label' => 'Members',
-        'path' => null
+        'path' => 'admin/members.php'
     ],
     [
         'key' => 'orders',
         'label' => 'Orders',
-        'path' => null
-    ],
-    [
-        'key' => 'reports',
-        'label' => 'Sales Reports',
-        'path' => null
+        'path' => 'orders/admin/index.php'
     ]
 ];
 ?>
 
 <aside class="admin-sidebar">
 
-    <div class="admin-brand">
-        JejakSarawak
-    </div>
+    <div class="admin-brand">JejakSarawak</div>
 
     <nav class="admin-nav" aria-label="Admin navigation">
 
@@ -51,17 +43,14 @@ $adminNavigation = [
             <?php
             $isActive = $adminActivePage === $item['key'];
 
-            $isAvailable = $item['path'] !== null
-                && is_file(
-                    dirname(__DIR__) . '/' . $item['path']
-                );
+            $isAvailable = is_file(
+                dirname(__DIR__) . '/' . $item['path']
+            );
             ?>
 
             <?php if ($isAvailable): ?>
 
-                <a href="<?= $adminEscape(
-                    $adminBaseUrl . $item['path']
-                ) ?>"
+                <a href="<?= $adminEscape(url('/' . $item['path'])) ?>"
                    class="<?= $isActive ? 'active' : '' ?>"
                    <?= $isActive ? 'aria-current="page"' : '' ?>>
 
@@ -71,16 +60,24 @@ $adminNavigation = [
 
             <?php else: ?>
 
-                <span class="admin-nav-disabled"
-                      aria-disabled="true">
-
+                <span class="admin-nav-disabled" aria-disabled="true">
                     <?= $adminEscape($item['label']) ?>
-
                 </span>
 
             <?php endif; ?>
 
         <?php endforeach; ?>
+
+        <form method="post"
+              action="<?= $adminEscape(url('/auth/logout.php')) ?>">
+
+            <?= csrfField() ?>
+
+            <button type="submit" class="admin-logout-btn">
+                Logout
+            </button>
+
+        </form>
 
     </nav>
 

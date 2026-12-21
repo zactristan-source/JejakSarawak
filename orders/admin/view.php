@@ -7,7 +7,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/../../includes/bootstrap.php';
 
 no_cache();
-require_admin();
+$admin = require_admin();
 
 // Connect using the shared database function.
 $pdo = db();
@@ -60,7 +60,7 @@ $itemStmt->execute(['order_id' => $orderId]);
 $orderItems = $itemStmt->fetchAll(PDO::FETCH_ASSOC);
 
 // Helper functions
-function e($value): string
+function m6_escape($value): string
 {
     return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
 }
@@ -88,15 +88,14 @@ $nextStatuses = [
 $availableStatuses = $nextStatuses[$order['status']] ?? [];
 ?>
 
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<?php
+$adminBaseUrl = url('/');
+$adminPageTitle = 'Order Details';
+$adminActivePage = 'orders';
+$adminDisplayName = $admin['full_name'];
 
-    <title>Order Details - JejakSarawak</title>
+$adminInlineCss = <<<'M6_STYLES'
 
-    <style>
         * {
             box-sizing: border-box;
         }
@@ -251,10 +250,11 @@ $availableStatuses = $nextStatuses[$order['status']] ?? [];
                 overflow-x: auto;
             }
         }
-    </style>
-</head>
 
-<body>
+M6_STYLES;
+
+require __DIR__ . '/../../includes/admin-header.php';
+?>
 
 <div class="container">
 
@@ -278,28 +278,28 @@ $availableStatuses = $nextStatuses[$order['status']] ?? [];
             <div>
                 <div class="detail-label">Order Reference</div>
                 <div class="detail-value">
-                    <?= e($order['order_reference']) ?>
+                    <?= m6_escape($order['order_reference']) ?>
                 </div>
             </div>
 
             <div>
                 <div class="detail-label">Order Date</div>
                 <div class="detail-value">
-                    <?= e($order['created_at']) ?>
+                    <?= m6_escape($order['created_at']) ?>
                 </div>
             </div>
 
             <div>
                 <div class="detail-label">Order ID</div>
                 <div class="detail-value">
-                    <?= e($order['order_id']) ?>
+                    <?= m6_escape($order['order_id']) ?>
                 </div>
             </div>
 
             <div>
                 <div class="detail-label">Current Order Status</div>
                 <div class="status">
-                    <?= e(formatStatus($order['status'])) ?>
+                    <?= m6_escape(formatStatus($order['status'])) ?>
                 </div>
             </div>
 
@@ -330,8 +330,8 @@ $availableStatuses = $nextStatuses[$order['status']] ?? [];
                     <option value="">Select New Status</option>
 
                     <?php foreach ($availableStatuses as $status): ?>
-                        <option value="<?= e($status) ?>">
-                            <?= e(formatStatus($status)) ?>
+                        <option value="<?= m6_escape($status) ?>">
+                            <?= m6_escape(formatStatus($status)) ?>
                         </option>
                     <?php endforeach; ?>
 
@@ -363,21 +363,21 @@ $availableStatuses = $nextStatuses[$order['status']] ?? [];
             <div>
                 <div class="detail-label">Customer Name</div>
                 <div class="detail-value">
-                    <?= e($order['full_name'] ?? $order['recipient_name']) ?>
+                    <?= m6_escape($order['full_name'] ?? $order['recipient_name']) ?>
                 </div>
             </div>
 
             <div>
                 <div class="detail-label">Email</div>
                 <div class="detail-value">
-                    <?= e($order['email'] ?? 'Not available') ?>
+                    <?= m6_escape($order['email'] ?? 'Not available') ?>
                 </div>
             </div>
 
             <div>
                 <div class="detail-label">Customer Phone</div>
                 <div class="detail-value">
-                    <?= e($order['customer_phone'] ?? 'Not available') ?>
+                    <?= m6_escape($order['customer_phone'] ?? 'Not available') ?>
                 </div>
             </div>
 
@@ -393,21 +393,21 @@ $availableStatuses = $nextStatuses[$order['status']] ?? [];
             <div>
                 <div class="detail-label">Recipient Name</div>
                 <div class="detail-value">
-                    <?= e($order['recipient_name']) ?>
+                    <?= m6_escape($order['recipient_name']) ?>
                 </div>
             </div>
 
             <div>
                 <div class="detail-label">Recipient Phone</div>
                 <div class="detail-value">
-                    <?= e($order['recipient_phone']) ?>
+                    <?= m6_escape($order['recipient_phone']) ?>
                 </div>
             </div>
 
             <div>
                 <div class="detail-label">Delivery Address</div>
                 <div class="detail-value">
-                    <?= e($order['delivery_address']) ?>
+                    <?= m6_escape($order['delivery_address']) ?>
                 </div>
             </div>
 
@@ -443,9 +443,9 @@ $availableStatuses = $nextStatuses[$order['status']] ?? [];
                     <?php foreach ($orderItems as $item): ?>
 
                         <tr>
-                            <td><?= e($item['product_name']) ?></td>
+                            <td><?= m6_escape($item['product_name']) ?></td>
                             <td><?= money($item['unit_price']) ?></td>
-                            <td><?= e($item['quantity']) ?></td>
+                            <td><?= m6_escape($item['quantity']) ?></td>
                             <td class="amount">
                                 <?= money($item['item_total']) ?>
                             </td>
@@ -467,5 +467,4 @@ $availableStatuses = $nextStatuses[$order['status']] ?? [];
 
 </div>
 
-</body>
-</html>
+<?php require __DIR__ . '/../../includes/admin-footer.php'; ?>

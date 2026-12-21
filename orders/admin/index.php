@@ -5,9 +5,10 @@
 // 1. Load the shared PDO connection
 require_once __DIR__ . '/../../includes/bootstrap.php';
 
-require_admin();
+no_cache();
+$admin = require_admin();
 
-require_once __DIR__ . '/../../config/database.php';
+$pdo = db();
 
 // 2. Retrieve orders from MariaDB
 $sql = "
@@ -97,14 +98,14 @@ $filteredOrders = array_filter($orders, function ($order) use ($search, $statusF
 $filteredCount = count($filteredOrders);
 ?>
 
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<?php
+$adminBaseUrl = url('/');
+$adminPageTitle = 'Order Management';
+$adminActivePage = 'orders';
+$adminDisplayName = $admin['full_name'];
 
-    <title>Order Management | JejakSarawak</title>
+$adminInlineCss = <<<'M6_STYLES'
 
-    <style>
         * {
             margin: 0;
             padding: 0;
@@ -200,7 +201,7 @@ $filteredCount = count($filteredOrders);
         .card.processing {
             border-left-color: #9271d8;
         }
-        
+
 /* Stage 3: Search and Filter */
 
 .filter-form {
@@ -424,10 +425,11 @@ $filteredCount = count($filteredOrders);
                 padding: 18px;
             }
         }
-    </style>
-</head>
 
-<body>
+M6_STYLES;
+
+require __DIR__ . '/../../includes/admin-header.php';
+?>
 
 <div class="container">
 
@@ -478,7 +480,7 @@ $filteredCount = count($filteredOrders);
 
     <div class="table-container">
 
-        
+
 <div class="table-header">
     <h2>Recent Orders</h2>
 
@@ -612,5 +614,4 @@ $filteredCount = count($filteredOrders);
 
 </div>
 
-</body>
-</html>
+<?php require __DIR__ . '/../../includes/admin-footer.php'; ?>

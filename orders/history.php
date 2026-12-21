@@ -4,36 +4,11 @@ declare(strict_types=1);
 // JejakSarawak - Member 6
 // Stage 6: Order History & Audit Logs
 
-require_once __DIR__ . '/../includes/session.php';
-require_once __DIR__ . '/../config/database.php';
+require_once __DIR__ . '/../includes/bootstrap.php';
 
-// Check administrator login using the existing session.
-$userId = $_SESSION['uid'] ?? null;
-
-if (!$userId) {
-    header('Location: /JejakSarawak/admin/login.php');
-    exit;
-}
-
-// Confirm that the logged-in user is an active administrator.
-$adminCheck = $pdo->prepare(
-    "SELECT user_id, full_name, role, status
-     FROM users
-     WHERE user_id = :user_id
-     LIMIT 1"
-);
-
-$adminCheck->execute(['user_id' => $userId]);
-$admin = $adminCheck->fetch(PDO::FETCH_ASSOC);
-
-if (
-    !$admin ||
-    $admin['role'] !== 'admin' ||
-    $admin['status'] !== 'active'
-) {
-    http_response_code(403);
-    exit('Access denied. Administrator access is required.');
-}
+no_cache();
+$admin = require_admin();
+$pdo = db();
 
 // Retrieve order status changes from the audit log.
 $query = "
@@ -60,7 +35,7 @@ $stmt->execute();
 $auditRecords = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
 // Escape output before displaying it.
-function e($value): string
+function m6_escape($value): string
 {
     return htmlspecialchars(
         (string) $value,
@@ -292,29 +267,29 @@ function formatStatus($status): string
                 <?php foreach ($auditRecords as $record): ?>
 
                     <tr>
-                        <td><?= e($record['audit_id']) ?></td>
+                        <td><?= m6_escape($record['audit_id']) ?></td>
 
-                        <td><?= e($record['order_id']) ?></td>
+                        <td><?= m6_escape($record['order_id']) ?></td>
 
                         <td>
-                            <?= e($record['admin_name'] ?? 'Unknown Admin') ?>
+                            <?= m6_escape($record['admin_name'] ?? 'Unknown Admin') ?>
                         </td>
 
                         <td>Order Status Update</td>
 
                         <td>
                             <span class="status">
-                                <?= e(formatStatus($record['old_value'])) ?>
+                                <?= m6_escape(formatStatus($record['old_value'])) ?>
                             </span>
                         </td>
 
                         <td>
                             <span class="status">
-                                <?= e(formatStatus($record['new_value'])) ?>
+                                <?= m6_escape(formatStatus($record['new_value'])) ?>
                             </span>
                         </td>
 
-                        <td><?= e($record['created_at']) ?></td>
+                        <td><?= m6_escape($record['created_at']) ?></td>
                     </tr>
 
                 <?php endforeach; ?>
