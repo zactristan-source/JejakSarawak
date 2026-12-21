@@ -1,91 +1,109 @@
 <?php
-// cart/index.php
-require_once __DIR__ . '/../includes/bootstrap.php';
+require_once __DIR__ . '/../products/catalogue.php';
 require_once __DIR__ . '/cart_functions.php';
 
 no_cache();
-
 $pdo = db();
 $userId = auth_user_id();
-
 $cart = getCartDetails($pdo, $userId);
 
-$flash = $_SESSION['cart_flash'] ?? null;
-
+$cartMessage = $_SESSION['cart_flash'] ?? null;
 unset($_SESSION['cart_flash']);
+
+$checkoutAvailable = is_file(__DIR__ . '/../checkout/index.php');
+
+$checkoutUrl = url('/checkout/index.php');
+
+if ($userId === null) {
+    $checkoutUrl = login_url('/checkout/index.php');
+}
+
+$pageTitle = 'Shopping Cart | JejakSarawak';
+$activePage = 'cart';
+require __DIR__ . '/../includes/store-header.php';
 ?>
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Shopping Cart – JejakSarawak</title>
-</head>
-<body>
+<link rel="stylesheet" href="<?= e(app_url('assets/css/cart.css')) ?>">
+
+<main id="main-content" class="container cart-page">
+    <a class="text-link" href="<?= e(app_url('products/index.php')) ?>">&larr; Continue shopping</a>
     <h1>Shopping Cart</h1>
 
-    <?php if ($flash): ?>
-        <p style="color: <?= $flash['success'] ? 'green' : 'red' ?>;">
-            <?= htmlspecialchars($flash['message']) ?>
+    <?php if ($cartMessage): ?>
+        <p role="status" class="cart-notice <?= $cartMessage['success'] ? 'cart-success' : 'cart-error' ?>">
+            <?= e($cartMessage['message']) ?>
         </p>
     <?php endif; ?>
 
     <?php if (empty($cart['items'])): ?>
-        <p>Your cart is empty.</p>
+        <section class="cart-panel">
+            <h2>Your cart is empty.</h2>
+            <a class="button button-primary" href="<?= e(app_url('products/index.php')) ?>">Shop all crafts</a>
+        </section>
     <?php else: ?>
-        <table border="1" cellpadding="8" cellspacing="0">
-            <thead>
-                <tr>
-                    <th>Product</th>
-                    <th>Unit Price (RM)</th>
-                    <th>Quantity</th>
-                    <th>Subtotal (RM)</th>
-                    <th>Action</th>
-                </tr>
-            </thead>
-            <tbody>
-                <?php foreach ($cart['items'] as $item): ?>
-                    <tr>
-                        <td><?= htmlspecialchars($item['product_name']) ?></td>
-                        <td><?= number_format($item['unit_price'], 2) ?></td>
-                        <td>
-                            <form action="cart_action.php" method="POST">
-                                <?= csrfField() ?>
-                                <input type="hidden" name="action" value="update">
-                                <input type="hidden" name="cart_item_id" value="<?= $item['cart_item_id'] ?>">
-                                <input
-                                    type="number"
-                                    name="quantity"
-                                    value="<?= $item['quantity'] ?>"
-                                    min="1"
-                                    max="<?= min(10, $item['stock']) ?>"
-                                    required
-                                >
-                                <button type="submit">Update</button>
-                            </form>
-                        </td>
-                        <td><?= number_format($item['subtotal'], 2) ?></td>
-                        <td>
-                            <form action="cart_action.php" method="POST">
-                                <?= csrfField() ?>
-                                <input type="hidden" name="action" value="remove">
-                                <input type="hidden" name="cart_item_id" value="<?= $item['cart_item_id'] ?>">
-                                <button type="submit">Remove</button>
-                            </form>
-                        </td>
-                    </tr>
+        <div class="cart-layout">
+            <section aria-label="Cart items">
+                <?php foreach ($cart['items'] as $cartItem): ?>
+                    <article class="cart-panel cart-item">
+                        <img src="<?= e(product_image_url($cartItem['image_path'])) ?>" alt="">
+                        <div>
+                            <h2>
+                                <a href="<?= e(app_url('products/view.php?id=' . (int) $cartItem['product_id'])) ?>">
+                                    <?= e($cartItem['product_name']) ?>
+                                </a>
+                            </h2>
+                            <p><?= format_price($cartItem['unit_price']) ?> each</p>
+
+                            <div class="cart-actions">
+                                <?php if ($cartItem['is_available'] && $cartItem['stock'] > 0): ?>
+                                    <form action="cart_action.php" method="POST">
+                                        <?= csrfField() ?>
+                                        <input type="hidden" name="action" value="update">
+                                        <input type="hidden" name="cart_item_id" value="<?= (int) $cartItem['cart_item_id'] ?>">
+                                        <label>Qty
+                                            <input type="number" name="quantity" min="1"
+                                                   max="<?= min(10, $cartItem['stock']) ?>"
+                                                   value="<?= (int) $cartItem['quantity'] ?>" required>
+                                        </label>
+                                        <button type="submit">Update</button>
+                                    </form>
+                                <?php else: ?>
+                                    <span>Unavailable · Qty <?= (int) $cartItem['quantity'] ?></span>
+                                <?php endif; ?>
+                                <form action="cart_action.php" method="POST">
+                                    <?= csrfField() ?>
+                                    <input type="hidden" name="action" value="remove">
+                                    <input type="hidden" name="cart_item_id" value="<?= (int) $cartItem['cart_item_id'] ?>">
+                                    <button type="submit" class="cart-remove">Remove</button>
+                                </form>
+                            </div>
+                        </div>
+                        <strong><?= format_price($cartItem['subtotal']) ?></strong>
+                    </article>
                 <?php endforeach; ?>
-            </tbody>
-        </table>
+            </section>
 
-        <p><strong>Total Items:</strong> <?= $cart['total_quantity'] ?></p>
-        <p><strong>Total:</strong> RM <?= number_format($cart['total'], 2) ?></p>
-
-        <a href="<?= e($userId === null
-    ? login_url('/checkout/index.php')
-    : url('/checkout/index.php')) ?>">
-    Proceed to Checkout
-</a>
+            <aside class="cart-panel cart-summary">
+                <h2>Order summary</h2>
+                <p>Items <span><?= (int) $cart['total_quantity'] ?></span></p>
+                <p>Subtotal
+                    <span><?= format_price($cart['total']) ?></span>
+                </p>
+                <p>Shipping <span>See checkout</span></p>
+                <p class="cart-total">Total before shipping
+                    <strong><?= format_price($cart['total']) ?></strong>
+                </p>
+                <?php if ($checkoutAvailable): ?>
+                    <a class="button button-primary" href="<?= e($checkoutUrl) ?>">Proceed to Checkout</a>
+                    <?php if ($userId === null): ?>
+                        <small>Sign in to continue to checkout.</small>
+                    <?php endif; ?>
+                <?php else: ?>
+                    <button type="button" class="button button-primary" disabled>Proceed to Checkout</button>
+                    <small>Checkout is not available yet.</small>
+                <?php endif; ?>
+            </aside>
+        </div>
     <?php endif; ?>
-</body>
-</html>
+</main>
+
+<?php require __DIR__ . '/../includes/store-footer.php'; ?>

@@ -72,20 +72,97 @@ See docs/member-1-implementation.md, docs/member-1-test-plan.md, docs/member-1-d
 
 ## Local setup
 
-1. Install XAMPP with a PHP 8.4-compatible environment and MariaDB 10.11.
-2. Clone this repository into XAMPP's htdocs directory.
-3. Start Apache and MariaDB/MySQL from the XAMPP Control Panel.
-4. Open phpMyAdmin and import these files in order:
-   1. database/schema/schema.sql
-   2. database/seeds/categories.sql
-   3. database/seeds/products.sql
-5. Copy config/local.example.php to config/local.php.
-6. Set the local database username and password in config/local.php.
-7. Open http://localhost/JejakSarawak/ in your browser.
+### 1. Install the required software
 
-config/local.php is ignored by Git. Do not commit database credentials or real customer data.
+- XAMPP with a PHP 8.4-compatible environment
+- Apache
+- MariaDB 10.11
+- Visual Studio Code or another code editor
 
-For production, configure DB_HOST, DB_PORT, DB_NAME, DB_USER, DB_PASSWORD, DB_CHARSET and APP_ENV=production as environment variables. Do not use the local XAMPP defaults in production.
+### 2. Set up the project
+
+Clone the repository or download and extract the ZIP file
+from the appropriate integration branch.
+
+Rename the project folder to `JejakSarawak` and place it
+inside the XAMPP htdocs directory.
+
+Expected location:
+
+`C:\xampp\htdocs\JejakSarawak`
+
+Start Apache and MySQL from the XAMPP Control Panel.
+
+### 3. Set up the database
+
+Open phpMyAdmin at http://localhost/phpmyadmin/.
+
+For a new database installation, import the following
+SQL files in order:
+
+1. `database/schema/schema.sql`
+2. `database/seeds/categories.sql`
+3. `database/seeds/products.sql`
+
+The database name is `jejaksarawak`.
+
+Skip this step if the required database and sample data
+have already been installed.
+
+### 4. Configure the application
+
+Open the `config` folder.
+
+Copy `app.example.php` and rename the copy to
+`app.local.php`.
+
+For local XAMPP development, use the following settings:
+
+- env: `development`
+- app_base: `/JejakSarawak`
+
+The application base must match the project folder name
+inside htdocs.
+
+### 5. Configure the database connection
+
+Copy `database.example.php` and rename the copy to
+`database.local.php`.
+
+Update the database settings according to your local
+MySQL configuration.
+
+| Setting | Default XAMPP value |
+|---|---|
+| host | 127.0.0.1 |
+| port | 3306 |
+| dbname | jejaksarawak |
+| username | root |
+| password | Empty string |
+
+Use your actual database credentials if they differ
+from the default XAMPP configuration.
+
+### 6. Run the application
+
+Open the following URL in your browser:
+
+http://localhost/JejakSarawak/
+
+### Important notes
+
+- `app.local.php` and `database.local.php` are excluded
+  from Git through the `.gitignore` file.
+- Each developer must create these files when setting
+  up a fresh copy of the repository.
+- Do not commit local configuration files, database
+  passwords or real customer information.
+- If CSS or images fail to load, check the application
+  base URL.
+- If products fail to load, check the database
+  connection, schema and imported sample data.
+- Use separate, secure configuration settings for
+  production deployment.
 
 ## Git workflow
 
